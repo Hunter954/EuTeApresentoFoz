@@ -9,9 +9,9 @@
     <a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin.creative_list', kind='photos') }}">Fotos</a>
     <a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin.creative_list', kind='before-after') }}">Antes e Depois</a>
     <a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin.creative_list', kind='whatsapp-groups') }}">Grupos WhatsApp</a>
-    <a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin.chat_messages') }}">Bate-papo</a>
   </div>
-  <div class="d-flex gap-2">
+  <div class="d-flex gap-2 flex-wrap">
+    {% if kind == 'photos' %}<a class="btn btn-outline-primary" href="{{ url_for('admin.photos_batch_upload') }}"><i class="bi bi-images me-1"></i>Enviar várias fotos</a>{% endif %}
     <a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{{ url_for(cfg.public_endpoint) }}"><i class="bi bi-box-arrow-up-right me-1"></i>Ver página</a>
     <a class="btn btn-dark" href="{{ url_for('admin.creative_new', kind=kind) }}"><i class="bi bi-plus-lg me-1"></i>Novo {{ cfg.singular }}</a>
   </div>
@@ -41,6 +41,11 @@
                   <strong>{{ item|attr(cfg.display_attr) }}</strong>
                   {% if item.description is defined and item.description %}<div class="text-muted small">{{ item.description|striptags|truncate(90) }}</div>{% endif %}
                   {% if item.caption is defined and item.caption %}<div class="text-muted small">{{ item.caption|striptags|truncate(90) }}</div>{% endif %}
+                  {% if kind == 'photos' %}
+                    <div class="text-muted small">{{ item.album or 'Sem álbum' }}{% if item.year %} · {{ item.year }}{% endif %}{% if item.location %} · {{ item.location }}{% endif %}</div>
+                    {% if not item.image_url %}<div class="text-danger small"><i class="bi bi-exclamation-circle"></i> Sem imagem cadastrada</div>
+                    {% elif photo_media_missing(item.image_url) %}<div class="text-danger small"><i class="bi bi-exclamation-triangle"></i> Arquivo não encontrado no armazenamento local. Reenvie a foto ou restaure o volume.</div>{% endif %}
+                  {% endif %}
                   {% if item.link_url is defined and item.link_url %}<div class="text-muted small">{{ item.link_url }}</div>{% endif %}
                 </div>
               </div>

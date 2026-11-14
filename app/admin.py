@@ -151,9 +151,27 @@ def _default_slot_layout_meta() -> dict:
         },
         'sidebar_2': {
             'label': 'Lateral 2',
-            'hint': 'Segundo banner lateral da sessão de categorias',
+            'hint': 'Segundo banner lateral do site',
             'shape': 'square',
             'dimensions': '300 × 300 px',
+        },
+        'gallery_top': {
+            'label': 'Galeria — topo',
+            'hint': 'Faixa acima do acervo fotográfico',
+            'shape': 'wide',
+            'dimensions': '1170 × 250 px',
+        },
+        'gallery_bottom': {
+            'label': 'Galeria — fim',
+            'hint': 'Faixa após as fotografias',
+            'shape': 'wide',
+            'dimensions': '1170 × 250 px',
+        },
+        'article_inline': {
+            'label': 'Matéria — destaque',
+            'hint': 'Faixa antes do texto principal da reportagem',
+            'shape': 'wide',
+            'dimensions': '1170 × 250 px',
         },
     }
 
@@ -844,9 +862,19 @@ def _wp_stats():
     }
 
 
+def _photo_media_missing(url: str) -> bool:
+    if not url:
+        return False
+    local_path = _local_media_path_from_url(url)
+    return bool(local_path and not local_path.is_file())
+
+
 @admin_bp.app_context_processor
 def inject_admin_helpers():
-    return {"admin_media_root": current_app.config.get("MEDIA_ROOT", "/data/uploads")}
+    return {
+        "admin_media_root": current_app.config.get("MEDIA_ROOT", "/data/uploads"),
+        "photo_media_missing": _photo_media_missing,
+    }
 
 
 @admin_bp.get("/login")
@@ -1128,13 +1156,16 @@ def _creative_config(kind: str):
             'section': 'photos',
             'title': 'Fotos da Cidade',
             'singular': 'foto',
-            'subtitle': 'Galeria de fotos e imagens da cidade exibida na home e na página de fotos.',
+            'subtitle': 'Organize o acervo por álbum, ano e local. Também é possível enviar várias fotos de uma vez.',
             'public_endpoint': 'site.city_photos_page',
             'display_attr': 'title',
             'image_fields': [{'name': 'image_url', 'label': 'Imagem'}],
             'fields': [
                 {'name': 'title', 'label': 'Título', 'type': 'text', 'required': True},
                 {'name': 'caption', 'label': 'Legenda', 'type': 'textarea'},
+                {'name': 'album', 'label': 'Álbum / coleção', 'type': 'text', 'placeholder': 'Cataratas do Iguaçu'},
+                {'name': 'year', 'label': 'Ano da fotografia', 'type': 'number', 'placeholder': '1980'},
+                {'name': 'location', 'label': 'Local / bairro', 'type': 'text', 'placeholder': 'Parque Nacional'},
                 {'name': 'sort_order', 'label': 'Ordem', 'type': 'number'},
             ],
         },
@@ -1193,11 +1224,17 @@ def _bind_creative_item(item, cfg):
         raw = request.form.get(name)
         if field.get('type') == 'number':
             try:
-                setattr(item, name, int(raw or 0))
-            except Exception:
-                setattr(item, name, 0)
+                number = int(raw) if raw and raw.strip() else None
+            except (ValueError, TypeError):
+                number = None
+            if name == 'year':
+                number = number if number is not None and 1800 <= number <= datetime.utcnow().year + 1 else None
+            setattr(item, name, number if name == 'year' else (number or 0))
         else:
-            setattr(item, name, (raw or '').strip())
+            value = (raw or '').strip()
+            if name in ('album', 'location'):
+                value = value[:190]
+            setattr(item, name, value)
 
     if cfg.get('slug_attr'):
         desired_slug = (request.form.get('slug') or getattr(item, cfg['display_attr'], '') or cfg['singular']).strip()
@@ -1279,6 +1316,57 @@ def creative_edit(kind, item_id):
             flash(f'{cfg["singular"].capitalize()} atualizado com sucesso.', 'success')
             return redirect(url_for('admin.creative_list', kind=kind))
     return render_template('admin/creative_form.html', cfg=cfg, kind=kind, item=item, mode='edit', **_common_admin_context('creative'))
+
+
+
+
+@admin_bp.route('/conteudo/fotos/em-lote', methods=['GET', 'POST'])
+@login_required
+def photos_batch_upload():
+    r = _require_admin()
+    if r:
+        return r
+    existing_albums = [a for (a,) in db.session.query(CityPhoto.album).filter(
+        CityPhoto.album.isnot(None), CityPhoto.album != ''
+    ).distinct().order_by(CityPhoto.album.asc()).all()]
+    if request.method == 'POST':
+        files = [f for f in request.files.getlist('images') if f and f.filename]
+        album = (request.form.get('album') or '').strip()[:190]
+        location = (request.form.get('location') or '').strip()[:190]
+        caption = (request.form.get('caption') or '').strip()[:600]
+        try:
+            year = int(request.form.get('year') or '')
+            if not (1800 <= year <= datetime.utcnow().year + 1):
+                raise ValueError
+        except (TypeError, ValueError):
+            year = None
+        if not files:
+            flash('Selecione uma ou mais imagens para enviar.', 'warning')
+        elif len(files) > 60:
+            flash('Envie no máximo 60 fotos por lote.', 'danger')
+        else:
+            accepted = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
+            valid_files = [f for f in files if _file_ext(f.filename) in accepted]
+            if len(valid_files) != len(files):
+                flash('Alguns arquivos foram ignorados: use JPG, PNG, WebP ou GIF.', 'warning')
+            created = 0
+            for f in valid_files:
+                image_url = _save_upload(f, 'photos')
+                if not image_url:
+                    continue
+                title = Path(f.filename).stem.replace('_', ' ').replace('-', ' ').strip()[:220] or 'Foto de Foz do Iguaçu'
+                db.session.add(CityPhoto(
+                    title=title, image_url=image_url, caption=caption,
+                    album=album or None, year=year, location=location or None,
+                    is_active=True, sort_order=0,
+                ))
+                created += 1
+            db.session.commit()
+            if created:
+                flash(f'{created} foto(s) adicionada(s) ao acervo.', 'success')
+                return redirect(url_for('admin.creative_list', kind='photos'))
+            flash('Nenhuma imagem válida enviada.', 'danger')
+    return render_template('admin/photos_batch.html', albums=existing_albums, **_common_admin_context('creative'))
 
 
 @admin_bp.post('/conteudo/<kind>/<int:item_id>/excluir')

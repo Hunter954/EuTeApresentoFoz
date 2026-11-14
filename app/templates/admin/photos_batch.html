@@ -1,0 +1,17 @@
+{% extends 'admin/layout.html' %}
+{% block page_title %}Envio de fotos em lote{% endblock %}
+{% block page_subtitle %}Crie um álbum de Foz, escolha a época e adicione várias fotografias ao acervo de uma só vez.{% endblock %}
+{% block admin_content %}
+<div class="mb-3"><a href="{{ url_for('admin.creative_list', kind='photos') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Voltar ao acervo</a></div>
+<form class="panel-card" method="post" enctype="multipart/form-data">
+  <div class="alert alert-info">Cada arquivo vira uma foto com título inicial baseado no nome do arquivo. Depois você poderá editar o título e a legenda individualmente.</div>
+  <div class="row g-3">
+    <div class="col-md-8"><label class="form-label" for="batch-album">Álbum ou coleção</label><input class="form-control" id="batch-album" name="album" list="existing-albums" maxlength="190" placeholder="Ex.: Cataratas — anos 1980"><datalist id="existing-albums">{% for album in albums %}<option value="{{ album }}">{% endfor %}</datalist><div class="form-text">Use o mesmo nome para reunir fotos em uma coleção existente.</div></div>
+    <div class="col-md-4"><label class="form-label" for="batch-year">Ano (opcional)</label><input class="form-control" id="batch-year" name="year" type="number" min="1800" max="2100" placeholder="1980"></div>
+    <div class="col-md-6"><label class="form-label" for="batch-place">Local / bairro</label><input class="form-control" id="batch-place" name="location" maxlength="190" placeholder="Cataratas, Centro, Vila A..."></div>
+    <div class="col-md-6"><label class="form-label" for="batch-caption">Legenda compartilhada (opcional)</label><input class="form-control" id="batch-caption" name="caption" maxlength="600" placeholder="Crédito, fonte ou contexto da coleção"></div>
+    <div class="col-12"><label class="form-label" for="batch-files">Fotografias (até 60 arquivos; limite total do servidor: 32 MB por envio)</label><input class="form-control" id="batch-files" name="images" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" required><div class="form-text">JPG, PNG, WebP ou GIF. Imagens devem estar em armazenamento persistente no servidor para continuarem disponíveis após redeploys.</div></div>
+  </div>
+  <div class="mt-4 d-flex justify-content-end"><button class="btn btn-dark" type="submit"><i class="bi bi-cloud-arrow-up"></i> Publicar fotografias</button></div>
+</form>
+{% endblock %}

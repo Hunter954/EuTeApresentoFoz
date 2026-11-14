@@ -12,7 +12,7 @@
         {% if field.type == 'textarea' %}
           <textarea class="form-control" name="{{ field.name }}" rows="4" placeholder="{{ field.placeholder or '' }}">{{ value }}</textarea>
         {% elif field.type == 'number' %}
-          <input class="form-control" type="number" name="{{ field.name }}" value="{{ value or 0 }}" placeholder="{{ field.placeholder or '' }}">
+          <input class="form-control" type="number" name="{{ field.name }}" value="{{ value if value is not none else '' }}" placeholder="{{ field.placeholder or '' }}" {% if field.name == 'year' %}min="1800" max="2100"{% endif %}>
         {% else %}
           <input class="form-control" type="{{ field.type or 'text' }}" name="{{ field.name }}" value="{{ value }}" placeholder="{{ field.placeholder or '' }}">
         {% endif %}
@@ -38,6 +38,7 @@
     </div>
   </div>
 
+  {% if kind == 'photos' %}<p class="text-muted small mt-3">Dica: utilize a mesma coleção para agrupar imagens das Cataratas, Centro Histórico ou outra região. O ano permite navegar por décadas. Para enviar várias fotos de uma vez, <a href="{{ url_for('admin.photos_batch_upload') }}">use o envio em lote</a>.</p>{% endif %}
   <div class="d-flex justify-content-between mt-4">
     <a class="btn btn-outline-secondary" href="{{ url_for('admin.creative_list', kind=kind) }}">Voltar</a>
     <button class="btn btn-dark" type="submit">Salvar {{ cfg.singular }}</button>

@@ -31,31 +31,86 @@ document.addEventListener('DOMContentLoaded', () => {
     menuToggle.setAttribute('aria-label', isOpen ? 'Fechar menu' : 'Abrir menu');
   });
 
+  // Comparador controlado: o movimento acontece apenas ao clicar/arrastar a
+  // barra ou usar setas do teclado. Permite revelar 0% ou 100% das fotos.
   document.querySelectorAll('[data-before-after]').forEach((card) => {
-    const wrap = card.querySelector('.mv-before-card__images');
-    const before = card.querySelector('.mv-before-img--before');
-    const after = card.querySelector('.mv-before-img--after');
-    const divider = card.querySelector('.mv-before-divider');
-    if (!wrap || !before || !after) return;
-
-    const setSplit = (percent) => {
-      const value = Math.max(12, Math.min(88, percent));
-      before.style.clipPath = `inset(0 ${100 - value}% 0 0)`;
-      after.style.clipPath = `inset(0 0 0 ${value}%)`;
-      if (divider) divider.style.left = `${value}%`;
+    const range = card.querySelector('[data-compare-range]');
+    const viewer = card.querySelector('.ed-compare');
+    if (!range || !viewer) return;
+    const update = () => {
+      const percent = Number(range.value);
+      viewer.style.setProperty('--split', `${percent}%`);
+      range.setAttribute('aria-valuetext', `${percent}% da imagem atual visível`);
     };
-
-    wrap.addEventListener('pointermove', (event) => {
-      const rect = wrap.getBoundingClientRect();
-      setSplit(((event.clientX - rect.left) / rect.width) * 100);
-    });
-    wrap.addEventListener('pointerleave', () => setSplit(50));
+    range.addEventListener('input', update);
+    update();
   });
+
+  // Erro de imagem: a interface sinaliza explicitamente o arquivo ausente.
+  document.querySelectorAll('[data-photo-fallback]').forEach((img) => {
+    const showMissing = () => img.classList.add('is-missing');
+    img.addEventListener('error', showMissing);
+    if (img.complete && img.naturalWidth === 0) showMissing();
+  });
+
+  // Lightbox responsivo: sem bibliotecas ou dependências externas.
+  const dialog = document.querySelector('[data-gallery-dialog]');
+  const photoButtons = [...document.querySelectorAll('[data-photo-open]')];
+  if (dialog && photoButtons.length) {
+    const full = dialog.querySelector('[data-photo-expanded]');
+    const title = dialog.querySelector('[data-photo-title]');
+    const caption = dialog.querySelector('[data-photo-caption]');
+    const meta = dialog.querySelector('[data-photo-meta]');
+    const link = dialog.querySelector('[data-photo-original]');
+    let current = 0;
+    const open = (index) => {
+      current = (index + photoButtons.length) % photoButtons.length;
+      const photo = photoButtons[current];
+      const path = photo.dataset.full || '';
+      full.src = path;
+      full.alt = photo.dataset.title || 'Fotografia do acervo';
+      title.textContent = photo.dataset.title || '';
+      caption.textContent = photo.dataset.caption || '';
+      meta.textContent = [photo.dataset.year, photo.dataset.location].filter(Boolean).join(' · ') || 'Acervo de Foz do Iguaçu';
+      link.href = path;
+      if (!dialog.open) dialog.showModal();
+    };
+    photoButtons.forEach((photo, index) => photo.addEventListener('click', () => open(index)));
+    dialog.querySelector('[data-photo-close]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-photo-prev]')?.addEventListener('click', () => open(current - 1));
+    dialog.querySelector('[data-photo-next]')?.addEventListener('click', () => open(current + 1));
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') { event.preventDefault(); open(current + 1); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); open(current - 1); }
+    });
+  }
+
+  document.querySelectorAll('[data-share-page]').forEach((btn) => btn.addEventListener('click', async () => {
+    const original = btn.innerHTML;
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url: location.href });
+      else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(location.href);
+        btn.textContent = 'Link copiado!';
+      } else {
+        btn.textContent = 'Copie o endereço do navegador';
+      }
+    } catch (error) { /* Cancelamento normal pelo visitante */ }
+    if (btn.textContent !== original && !navigator.share) {
+      setTimeout(() => { btn.innerHTML = original; }, 2500);
+    }
+  }));
 });
 
 (function () {
   const cfg = window.__SITE_ANALYTICS__;
-  if (!cfg || !cfg.endpoint || !window.fetch || !window.localStorage || !window.sessionStorage) return;
+  if (!cfg || !cfg.endpoint || !window.fetch) return;
+  try {
+    if (!window.localStorage || !window.sessionStorage) return;
+    // Alguns navegadores bloqueiam storage no modo privado; neste caso não
+    // interrompemos os recursos interativos do site.
+  } catch (error) { return; }
 
   const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
   const visitorKey = 'mv_visitor_id';

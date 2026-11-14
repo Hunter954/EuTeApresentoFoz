@@ -41,6 +41,20 @@ def _ensure_schema_updates():
                 conn.execute(text('UPDATE "user" SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL'))
                 conn.execute(text('UPDATE "user" SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL'))
 
+    if inspector.has_table("city_photo"):
+        photo_columns = {col["name"] for col in inspector.get_columns("city_photo")}
+        photo_statements = []
+        if "album" not in photo_columns:
+            photo_statements.append('ALTER TABLE city_photo ADD COLUMN album VARCHAR(190)')
+        if "year" not in photo_columns:
+            photo_statements.append('ALTER TABLE city_photo ADD COLUMN year INTEGER')
+        if "location" not in photo_columns:
+            photo_statements.append('ALTER TABLE city_photo ADD COLUMN location VARCHAR(190)')
+        if photo_statements:
+            with db.engine.begin() as conn:
+                for stmt in photo_statements:
+                    conn.execute(text(stmt))
+
     if inspector.has_table("guide_listing"):
         guide_columns = {col["name"] for col in inspector.get_columns("guide_listing")}
         guide_statements = []
@@ -68,6 +82,9 @@ def _ensure_defaults():
         ("home_bottom", "Publicidade (Home - faixa inferior)"),
         ("sidebar_1", "Publicidade (Sidebar 1)"),
         ("sidebar_2", "Publicidade (Sidebar 2)"),
+        ("gallery_top", "Publicidade (Galeria - topo)"),
+        ("gallery_bottom", "Publicidade (Galeria - fim)"),
+        ("article_inline", "Publicidade (Matéria - destaque)"),
     ]
     for key, name in defaults:
         if not AdSlot.query.filter_by(key=key).first():
@@ -80,7 +97,7 @@ def _ensure_defaults():
         ("favicon_url", ""),
         ("default_share_image", ""),
         ("site_tagline", "Histórias, notícias e memórias de Foz do Iguaçu"),
-        ("default_meta_description", "Eu Te Apresento Foz reúne notícias, histórias, memórias, fotos da cidade, grupos locais, bate-papo e uma lojinha nostálgica de Foz do Iguaçu."),
+        ("default_meta_description", "Eu Te Apresento Foz reúne notícias, reportagens, histórias e fotografias da memória de Foz do Iguaçu."),
         ("facebook_app_id", ""),
         ("google_site_verification", ""),
         ("google_analytics_id", ""),
@@ -194,21 +211,15 @@ def create_app():
         _ensure_schema_updates()
         _ensure_defaults()
 
-        admin_email = "admin@admin.com"
-        admin_password = "senha123"
-
-        u = User.query.filter_by(email=admin_email).first()
-        if not u:
+        # Nunca recria ou promove um usuário fixo em cada reinicialização.
+        # Em instalação nova configure INITIAL_ADMIN_EMAIL/PASSWORD no ambiente.
+        admin_email = (os.getenv('INITIAL_ADMIN_EMAIL') or '').strip()
+        admin_password = os.getenv('INITIAL_ADMIN_PASSWORD') or ''
+        if not User.query.first() and admin_email and len(admin_password) >= 12:
             u = User(email=admin_email, is_admin=True, is_active=True)
             u.set_password(admin_password)
             db.session.add(u)
-        else:
-            u.is_admin = True
-            u.is_active = True
-            if not u.password_hash:
-                u.set_password(admin_password)
         db.session.commit()
-        print("ADMIN OK:", admin_email)
 
     if app.config.get("AUTO_SYNC_INTERVAL", 0) and app.config["AUTO_SYNC_INTERVAL"] > 0:
         t = threading.Thread(target=_auto_sync_loop, args=(app,), daemon=True)

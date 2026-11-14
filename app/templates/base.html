@@ -75,6 +75,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,600;6..72,700;6..72,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css', v='20261103-orange2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/editorial.css', v='20261114-v1') }}">
   {% if google_analytics_id %}
   <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
   <script>
@@ -137,6 +138,7 @@
   </header>
 
   <main class="container-xl mv-main">
+    {% if global_ad_header %}<div class="ed-ad ed-ad--wide ed-global-ad"><span>Publicidade</span>{{ global_ad_header|safe }}</div>{% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         <div class="mv-flashes">
@@ -152,13 +154,9 @@
   <footer class="mv-footer">
     <div class="container-xl mv-footer__grid">
       <div class="mv-footer__brand">
-        <a class="mv-brand mv-brand--footer" href="{{ url_for('site.home') }}">
-          {% if logo_url %}
-            <img src="{{ logo_url }}" alt="{{ site_name_value }}">
-          {% else %}
-            <span class="mv-brand__mark"><i class="bi bi-buildings"></i></span>
-            <span class="mv-brand__text"><strong>{{ site_name_value }}</strong><small>{{ site_tagline_value }}</small></span>
-          {% endif %}
+        <a class="ed-footer-brand" href="{{ url_for('site.home') }}" aria-label="{{ site_name_value }} — Início">
+          {% if logo_url %}<span class="ed-footer-mark"><img src="{{ logo_url }}" alt="" loading="lazy"></span>{% else %}<span class="ed-footer-mark--fallback"><i class="bi bi-globe-americas"></i></span>{% endif %}
+          <span><strong class="ed-footer-name">{{ site_name_value }}</strong><small class="ed-footer-tagline">Notícias, histórias e memórias de Foz</small></span>
         </a>
         <p>Mais que um site, um lugar de encontro para guardar, contar e viver as histórias de Foz.</p>
         <div class="mv-footer__social">
@@ -197,7 +195,7 @@
     window.__SITE_ANALYTICS__ = { endpoint: "{{ url_for('site.analytics_collect') }}", path: "{{ request.path }}" };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="{{ url_for('static', filename='js/site.js', v='20261103-orange') }}"></script>
+  <script src="{{ url_for('static', filename='js/site.js', v='20261114-editorial1') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

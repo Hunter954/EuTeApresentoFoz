@@ -1,0 +1,16 @@
+<article class="ed-compare-card" data-before-after>
+  {% if item.before_image and item.after_image %}
+  <div class="ed-compare" style="--split:50%">
+    <img class="ed-compare__image ed-compare__image--before" src="{{ item.before_image }}" alt="{{ item.title }} — {{ item.year_before or 'antes' }}" loading="lazy" decoding="async">
+    <img class="ed-compare__image ed-compare__image--after" src="{{ item.after_image }}" alt="{{ item.title }} — {{ item.year_after or 'depois' }}" loading="lazy" decoding="async">
+    <span class="ed-compare__label ed-compare__label--before">{{ item.year_before or 'Antes' }}</span>
+    <span class="ed-compare__label ed-compare__label--after">{{ item.year_after or 'Depois' }}</span>
+    <span class="ed-compare__divider" aria-hidden="true"><span><i class="bi bi-chevron-left"></i><i class="bi bi-chevron-right"></i></span></span>
+    <input type="range" min="0" max="100" value="50" step="1" class="ed-compare__control" aria-label="Compare a imagem antiga e a atual de {{ item.title }}" aria-valuetext="50% da imagem atual visível" data-compare-range>
+  </div>
+  {% else %}
+  <div class="ed-compare__missing"><i class="bi bi-images"></i><span>Comparação em preparação</span></div>
+  {% endif %}
+  <div class="ed-compare-card__copy"><small>{{ item.location or 'Foz do Iguaçu' }}</small><h3>{{ item.title }}</h3><p>{{ item.year_before or 'Antes' }} <i class="bi bi-arrow-left-right"></i> {{ item.year_after or 'Hoje' }}</p>
+    {% if item.before_image and item.after_image %}<div class="ed-compare-links"><a href="{{ item.before_image }}" target="_blank" rel="noopener">Ver foto antiga completa</a><a href="{{ item.after_image }}" target="_blank" rel="noopener">Ver foto atual completa</a></div>{% endif %}</div>
+</article>

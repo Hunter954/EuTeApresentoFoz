@@ -58,6 +58,9 @@ AD_SLOT_CLASSNAMES = {
     "home_bottom": "ad-slot-banner ad-slot-banner--wide",
     "sidebar_1": "ad-slot-banner ad-slot-banner--square",
     "sidebar_2": "ad-slot-banner ad-slot-banner--square",
+    "gallery_top": "ad-slot-banner ad-slot-banner--wide",
+    "gallery_bottom": "ad-slot-banner ad-slot-banner--wide",
+    "article_inline": "ad-slot-banner ad-slot-banner--wide",
 }
 
 
@@ -186,7 +189,6 @@ def _fixed_nav_pages():
         {"label": "Histórias", "endpoint": "site.history_page"},
         {"label": "Fotos da Cidade", "endpoint": "site.city_photos_page"},
         {"label": "Antes e Depois", "endpoint": "site.before_after_page"},
-        {"label": "Bate-papo", "endpoint": "site.chat_page"},
         {"label": "Contato", "endpoint": "site.contact"},
     ]
 
@@ -210,6 +212,7 @@ def inject_site_globals():
         "weather_text": _setting("weather_text", "24°C Parcialmente nublado"),
         "announcement_url": _setting("announcement_url", "#"),
         "ad_home_bottom": _get_ad("home_bottom"),
+        "global_ad_header": _get_ad("header_top"),
         "clean_text": _clean_text,
         "format_date_br": _format_date_br,
         "display_category_name": _display_category_name,
@@ -316,18 +319,40 @@ def _posts_for_categories(slugs, limit=6, exclude_ids=None):
     return (cats[0] if cats else None), q.order_by(desc(Post.published_at), desc(Post.id)).limit(limit).all()
 
 
+def _positive_page():
+    try:
+        return max(1, int(request.args.get('page') or 1))
+    except (TypeError, ValueError):
+        return 1
+
+
 def _active_products(limit=None):
     q = Product.query.filter_by(is_active=True).order_by(Product.sort_order.asc(), Product.created_at.desc())
     return q.limit(limit).all() if limit else q.all()
 
 
 def _active_photos(limit=None):
-    q = CityPhoto.query.filter_by(is_active=True).order_by(CityPhoto.sort_order.asc(), CityPhoto.created_at.desc())
+    q = (CityPhoto.query.filter(CityPhoto.is_active.is_(True), CityPhoto.image_url.isnot(None), CityPhoto.image_url != '')
+         .order_by(CityPhoto.sort_order.asc(), CityPhoto.created_at.desc()))
     return q.limit(limit).all() if limit else q.all()
 
 
+def _gallery_album_summary():
+    rows = (
+        db.session.query(CityPhoto.album, func.count(CityPhoto.id))
+        .filter(CityPhoto.is_active.is_(True), CityPhoto.image_url.isnot(None), CityPhoto.image_url != '',
+                CityPhoto.album.isnot(None), CityPhoto.album != '')
+        .group_by(CityPhoto.album).order_by(desc(func.count(CityPhoto.id)), CityPhoto.album.asc())
+        .all()
+    )
+    return [{"name": name, "count": count} for name, count in rows]
+
+
 def _active_before_after(limit=None):
-    q = BeforeAfter.query.filter_by(is_active=True).order_by(BeforeAfter.sort_order.asc(), BeforeAfter.created_at.desc())
+    q = (BeforeAfter.query.filter(BeforeAfter.is_active.is_(True),
+                                  BeforeAfter.before_image.isnot(None), BeforeAfter.before_image != '',
+                                  BeforeAfter.after_image.isnot(None), BeforeAfter.after_image != '')
+         .order_by(BeforeAfter.sort_order.asc(), BeforeAfter.created_at.desc()))
     return q.limit(limit).all() if limit else q.all()
 
 
@@ -526,9 +551,9 @@ def home():
         history_posts=history_posts[:3],
         before_after_items=_active_before_after(3),
         products=_active_products(6),
-        chat_messages=_recent_chat(4),
         whatsapp_groups=_active_groups(6),
-        city_photos=_active_photos(6),
+        city_photos=[p for p in _active_photos(18) if p.image_url][:6],
+        gallery_albums=_gallery_album_summary()[:5],
         ad_header=_get_ad("header_top"),
         ad_home_middle=_get_ad("home_top"),
         ad_article_end=_get_ad("home_mid"),
@@ -554,7 +579,7 @@ def history_page():
 
 
 def _posts_collection_page(title, slugs, description):
-    page = max(int(request.args.get("page", "1") or 1), 1)
+    page = _positive_page()
     per_page = 12
     cats = _category_candidates(slugs)
     if cats:
@@ -590,9 +615,36 @@ def products_page():
 @site_bp.get("/fotos-da-cidade")
 def city_photos_page():
     _track_view(None)
+    album = (request.args.get("album") or "").strip()[:190]
+    decade = (request.args.get("decade") or "").strip()
+    q = CityPhoto.query.filter(CityPhoto.is_active.is_(True), CityPhoto.image_url.isnot(None), CityPhoto.image_url != '')
+    if album:
+        q = q.filter(CityPhoto.album == album)
+    if decade.isdigit() and len(decade) == 4:
+        decade_num = int(decade)
+        if 1800 <= decade_num <= datetime.utcnow().year + 10 and decade_num % 10 == 0:
+            q = q.filter(CityPhoto.year >= decade_num, CityPhoto.year < decade_num + 10)
+        else:
+            decade = ''
+    else:
+        decade = ''
+    try:
+        page = max(1, int(request.args.get('page') or 1))
+    except (TypeError, ValueError):
+        page = 1
+    pagination = q.order_by(CityPhoto.year.desc().nullslast(), CityPhoto.sort_order.asc(), CityPhoto.created_at.desc()).paginate(
+        page=page, per_page=24, error_out=False
+    )
+    decades = [year for (year,) in db.session.query(CityPhoto.year).filter(
+        CityPhoto.is_active.is_(True), CityPhoto.year.isnot(None)
+    ).distinct().order_by(CityPhoto.year.desc()).all()]
+    decades = sorted({(year // 10) * 10 for year in decades}, reverse=True)
     meta = _meta_defaults()
-    meta.update({"meta_title": f"Fotos da Cidade | {_site_name()}", "meta_description": "Galeria de imagens, paisagens e memórias visuais de Foz do Iguaçu.", "meta_url": url_for("site.city_photos_page", _external=True)})
-    return render_template("city_photos.html", photos=_active_photos(), **meta)
+    meta.update({"meta_title": f"Fotos da Cidade | {_site_name()}", "meta_description": "Álbuns, épocas e memória fotográfica de Foz do Iguaçu.", "meta_url": request.url})
+    return render_template("city_photos.html", photos=pagination.items, pagination=pagination,
+                           albums=_gallery_album_summary(), decades=decades, selected_album=album,
+                           selected_decade=decade, ad_gallery_top=_get_ad('gallery_top'),
+                           ad_gallery_bottom=_get_ad('gallery_bottom'), **meta)
 
 
 @site_bp.get("/antes-e-depois")
@@ -605,20 +657,10 @@ def before_after_page():
 
 @site_bp.route("/bate-papo", methods=["GET", "POST"])
 def chat_page():
-    if request.method == "POST":
-        name = _clean_text(request.form.get("name") or "", 80)
-        message = _clean_text(request.form.get("message") or "", 280)
-        if not name or not message:
-            flash("Preencha nome e mensagem para participar do bate-papo.", "warning")
-        else:
-            db.session.add(ChatMessage(name=name, message=message, is_approved=True))
-            db.session.commit()
-            flash("Mensagem publicada no bate-papo.", "success")
-        return redirect(url_for("site.chat_page"))
-    _track_view(None)
-    meta = _meta_defaults()
-    meta.update({"meta_title": f"Bate-papo da Comunidade | {_site_name()}", "meta_description": "Converse com moradores, compartilhe lembranças e avisos da cidade.", "meta_url": url_for("site.chat_page", _external=True)})
-    return render_template("chat.html", chat_messages=_recent_chat(60), **meta)
+    # Funcionalidade suspensa, sem eliminar as mensagens antigas do banco.
+    if request.method == 'POST':
+        abort(410)
+    return redirect(url_for('site.home'), code=302)
 
 
 @site_bp.get("/grupos-whatsapp")
@@ -703,6 +745,8 @@ def post(slug):
         related_label=related_label,
         ad_header=_get_ad("header_top"),
         ad_article_end=_get_ad("home_mid"),
+        ad_article_inline=_get_ad("article_inline"),
+        reading_minutes=max(1, (len(_clean_text(post.content_html or '').split()) + 199) // 200),
         ad_sidebar_1=_get_ad("sidebar_1"),
         ad_sidebar_2=_get_ad("sidebar_2"),
     )
@@ -714,7 +758,7 @@ def category(slug):
     if not cat:
         abort(404)
 
-    page = max(int(request.args.get("page", "1") or 1), 1)
+    page = _positive_page()
     per_page = 12
     q = (_published_posts_query().join(Post.categories)
          .filter(Category.id == cat.id)
@@ -742,7 +786,7 @@ def category(slug):
 @site_bp.get("/buscar")
 def search():
     term = (request.args.get("q") or "").strip()
-    page = max(int(request.args.get("page", "1") or 1), 1)
+    page = _positive_page()
     per_page = 12
 
     q = _published_posts_query()

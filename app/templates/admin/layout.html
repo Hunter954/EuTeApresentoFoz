@@ -31,7 +31,6 @@
         <a class="admin-nav-link {% if section=='creative' %}active{% endif %}" href="{{ url_for('admin.creative_list', kind='photos') }}"><i class="bi bi-image"></i><span>Fotos da Cidade</span></a>
         <a class="admin-nav-link {% if section=='creative' %}active{% endif %}" href="{{ url_for('admin.creative_list', kind='before-after') }}"><i class="bi bi-columns-gap"></i><span>Antes e Depois</span></a>
         <a class="admin-nav-link {% if section=='creative' %}active{% endif %}" href="{{ url_for('admin.creative_list', kind='whatsapp-groups') }}"><i class="bi bi-whatsapp"></i><span>Grupos WhatsApp</span></a>
-        <a class="admin-nav-link {% if section=='creative' %}active{% endif %}" href="{{ url_for('admin.chat_messages') }}"><i class="bi bi-chat-dots"></i><span>Bate-papo</span></a>
         <a class="admin-nav-link {% if section=='wordpress' %}active{% endif %}" href="{{ url_for('admin.wordpress_manager') }}"><i class="bi bi-wordpress"></i><span>WordPress</span></a>
         <a class="admin-nav-link {% if section=='hub_posts' %}active{% endif %}" href="{{ url_for('admin.hub_posts_page') }}"><i class="bi bi-diagram-3"></i><span>Hub Posts</span></a>
         <a class="admin-nav-link {% if section=='insights' %}active{% endif %}" href="{{ url_for('admin.insights_page') }}"><i class="bi bi-graph-up-arrow"></i><span>Insights</span></a>
