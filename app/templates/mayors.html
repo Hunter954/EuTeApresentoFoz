@@ -1,49 +1,77 @@
 {% extends "base.html" %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/mayors-v3.css', v='20261115-v3') }}">{% endblock %}
 {% block content %}
-<section class="ed-page-intro ed-mayor-intro">
+<section class="ft-intro" aria-labelledby="ft-page-title">
   <span class="ed-eyebrow"><i class="bi bi-clock-history" aria-hidden="true"></i> Memória política da cidade</span>
-  <h1>Prefeitos de <em>Foz do Iguaçu</em></h1>
-  <p>Uma linha do tempo de quem esteve à frente do município. Conheça os mandatos, personagens e registros históricos reunidos pela nossa redação.</p>
+  <h1 id="ft-page-title">Prefeitos de <em>Foz do Iguaçu</em></h1>
+  <p>Conheça os mandatos, personagens e principais momentos da história administrativa do município.</p>
 </section>
 
-<div class="ed-mayors-topline">
-  <div><span>Arquivo histórico</span><strong>{{ mandates|length }} mandato{{ 's' if mandates|length != 1 else '' }} cadastrado{{ 's' if mandates|length != 1 else '' }}</strong></div>
-  <div><i class="bi bi-arrow-down" aria-hidden="true"></i> Ordem cronológica · do mais antigo ao mais recente</div>
+<div class="ft-toolbar">
+  <nav class="ft-filters" aria-label="Filtrar tipo de mandato">
+    {% for tab in [('todos','Todos os mandatos'), ('eleito','Prefeitos eleitos'), ('interventor','Interventores'), ('provisorio','Período provisório')] %}
+    <a href="{{ url_for('site.mayors_page', tipo=tab[0], q=search_query, ordem=selected_order) }}" class="ft-pill {% if selected_kind == tab[0] %}is-active{% endif %}" {% if selected_kind == tab[0] %}aria-current="page"{% endif %}>{{ tab[1] }}</a>
+    {% endfor %}
+  </nav>
+  <form class="ft-search" action="{{ url_for('site.mayors_page') }}" method="get" role="search">
+    <input type="hidden" name="tipo" value="{{ selected_kind }}">
+    <label class="ft-search__box" for="ft-search-input"><i class="bi bi-search" aria-hidden="true"></i><input id="ft-search-input" name="q" type="search" value="{{ search_query }}" maxlength="100" placeholder="Buscar prefeito ou período..." aria-label="Buscar prefeito por nome, partido ou ano"></label>
+    <label class="ft-order"><span class="visually-hidden">Ordem de exibição</span><select name="ordem" id="ft-sort" aria-label="Ordem cronológica"><option value="asc" {% if selected_order == 'asc' %}selected{% endif %}>Mais antigos primeiro</option><option value="desc" {% if selected_order == 'desc' %}selected{% endif %}>Mais recentes primeiro</option></select><i class="bi bi-chevron-down" aria-hidden="true"></i></label>
+    <button class="ft-apply" type="submit">Aplicar</button>
+  </form>
 </div>
 {% if mandates %}
-<ol class="ed-mayor-timeline">
-  {% for mayor in mandates %}
-  <li id="mandato-{{ mayor.id }}" class="ed-mayor-timeline__entry">
-    <div class="ed-mayor-timeline__marker" aria-hidden="true"></div>
-    <article class="ed-mayor-card">
-      <div class="ed-mayor-card__top">
-        <div class="ed-mayor-card__portrait">
-          {% if mayor.portrait_url %}<img src="{{ mayor.portrait_url }}" alt="Foto de {{ mayor.name }}" loading="lazy" decoding="async">
-          {% else %}<i class="bi bi-person-vcard" aria-hidden="true"></i>{% endif %}
-        </div>
-        <div class="ed-mayor-card__identity">
-          <span class="ed-mayor-card__label">{{ loop.index }}º mandato no acervo</span>
-          <h2>{{ mayor.name }}</h2>
-          {% if mayor.party %}<span class="ed-mayor-card__party">{{ mayor.party }}</span>{% endif %}
-          <div class="ed-mayor-card__period"><i class="bi bi-calendar3" aria-hidden="true"></i><time datetime="{{ mayor.term_start.isoformat() }}">{{ mayor.term_start.strftime('%d/%m/%Y') }}</time>
-            <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            {% if mayor.term_end %}<time datetime="{{ mayor.term_end.isoformat() }}">{{ mayor.term_end.strftime('%d/%m/%Y') }}</time>{% elif mayor.is_current %}<strong>Em exercício</strong>{% else %}<span>Término não informado</span>{% endif %}
-          </div>
-        </div>
+<div class="ft-result-note" role="status">{{ mandates|length }} mandato{{ 's' if mandates|length != 1 else '' }} encontrado{{ 's' if mandates|length != 1 else '' }}{% if search_query %} para “{{ search_query }}”{% endif %}</div>
+<section class="ft-main" aria-label="Mandatos dos prefeitos de Foz do Iguaçu" id="mandatos">
+  <article class="ft-feature" id="prefeito-em-destaque" aria-live="polite" aria-atomic="true">
+    <div class="ft-feature__image" id="ft-feature-image-wrap">
+      {% if featured.portrait_url %}<img id="ft-feature-image" src="{{ featured.portrait_url }}" alt="Retrato de {{ featured.name }}" decoding="async" fetchpriority="high">
+      {% else %}<div id="ft-feature-placeholder" class="ft-photo-placeholder" role="img" aria-label="Retrato não disponível"><i class="bi bi-person-vcard" aria-hidden="true"></i><span>Foto histórica não disponível</span></div>{% endif %}
+    </div>
+    <div class="ft-feature__body">
+      <span class="ft-feature__kicker" id="ft-feature-label">Mandato selecionado no acervo</span>
+      <h2 id="ft-feature-name">{{ featured.name }}</h2>
+      <div class="ft-feature__details">
+        <span><i class="bi bi-calendar3" aria-hidden="true"></i> <span id="ft-feature-dates">{{ featured.term_start.strftime('%d/%m/%Y') }} – {% if featured.term_end %}{{ featured.term_end.strftime('%d/%m/%Y') }}{% elif featured.is_current %}Em exercício{% else %}Término não informado{% endif %}</span></span>
+        <span><i class="bi bi-flag" aria-hidden="true"></i> <span id="ft-feature-party">{{ featured.party or 'Partido não informado' }}</span></span>
       </div>
-      {% if mayor.biography %}<p class="ed-mayor-card__bio">{{ mayor.biography }}</p>{% endif %}
-      {% if mayor.highlights %}<div class="ed-mayor-card__achievements"><span>Registros do mandato</span><p>{{ mayor.highlights }}</p></div>{% endif %}
-      {% if mayor.source_url %}<a class="ed-mayor-card__source" href="{{ mayor.source_url }}" rel="noopener noreferrer" target="_blank">Consultar fonte <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
-    </article>
-  </li>
-  {% endfor %}
-</ol>
+      <span class="ft-feature__type" id="ft-feature-kind">{{ {'eleito':'Prefeito eleito','interventor':'Interventor','provisorio':'Período provisório'}.get(featured.mandate_kind, 'Mandato não classificado') }}</span>
+      <p id="ft-feature-bio">{{ (featured.biography or 'A biografia deste mandato ainda está sendo documentada.')|truncate(355, True, '…') }}</p>
+      <a id="ft-feature-action" class="ft-primary-button" href="{{ url_for('site.mayor_detail_page', mandate_id=featured.id) }}">Ver perfil completo <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+  </article>
+
+  <div class="ft-rail">
+    <h2 class="visually-hidden">Linha do tempo dos mandatos</h2>
+    <ol class="ft-timeline" id="ft-timeline">
+      {% for mayor in mandates %}
+      <li class="ft-timeline__entry {% if mayor.id == featured.id %}is-selected{% endif %}" id="mandato-{{ mayor.id }}" data-mandate-id="{{ mayor.id }}">
+        <span class="ft-timeline__dot" aria-hidden="true"></span>
+        <div class="ft-timeline-card">
+          <a class="ft-timeline-card__select" href="{{ url_for('site.mayors_page', tipo=selected_kind, q=search_query, ordem=selected_order, mandato=mayor.id) }}#prefeito-em-destaque" data-mandate-select="{{ mayor.id }}" {% if mayor.id == featured.id %}aria-current="true"{% endif %} aria-label="Selecionar mandato de {{ mayor.name }}">
+            <span class="ft-timeline-card__image">
+              {% if mayor.portrait_url %}<img src="{{ mayor.portrait_url }}" alt="" loading="lazy" decoding="async">{% else %}<i class="bi bi-person-vcard" aria-hidden="true"></i>{% endif %}
+            </span>
+            <span class="ft-timeline-card__copy"><strong>{{ mayor.name }}</strong><small>{{ mayor.term_start.year }} – {% if mayor.term_end %}{{ mayor.term_end.year }}{% elif mayor.is_current %}atual{% else %}—{% endif %}</small><span>{{ (mayor.biography or 'Conheça os registros e a história deste mandato.')|truncate(112, True, '…') }}</span></span>
+          </a>
+          <a class="ft-timeline-card__profile" href="{{ url_for('site.mayor_detail_page', mandate_id=mayor.id) }}">Ver perfil <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if mandates|length > 5 %}<button class="ft-more" type="button" id="ft-load-more" hidden>Carregar mais mandatos <i class="bi bi-chevron-down" aria-hidden="true"></i></button>{% endif %}
+  </div>
+</section>
+<script id="ft-profile-data" type="application/json">{{ profiles|tojson }}</script>
 {% else %}
-<section class="ed-mayor-empty">
+<section class="ft-empty">
   <i class="bi bi-archive" aria-hidden="true"></i>
-  <h2>Acervo em preparação</h2>
-  <p>Os mandatos e fotografias ainda estão sendo organizados. A linha do tempo será publicada aqui assim que os registros forem conferidos.</p>
-  <a href="{{ url_for('site.history_page') }}">Ler histórias da cidade <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  <h2>{% if search_query or selected_kind != 'todos' %}Nenhum mandato encontrado{% else %}Acervo em preparação{% endif %}</h2>
+  <p>{% if search_query or selected_kind != 'todos' %}Tente outra busca ou consulte todos os mandatos. As classificações históricas precisam ser verificadas antes de aparecer nos filtros.{% else %}Os registros e fotografias ainda estão sendo organizados pela redação.{% endif %}</p>
+  <a class="ft-primary-button" href="{{ url_for('site.mayors_page') }}">Ver todos os mandatos <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 </section>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+{% if mandates %}<script src="{{ url_for('static', filename='js/mayors-v3.js', v='20261115-v3') }}" defer></script>{% endif %}
 {% endblock %}

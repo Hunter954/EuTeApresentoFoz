@@ -143,6 +143,8 @@ class MayorMandate(db.Model):
     term_start = db.Column(db.Date, nullable=False, index=True)
     term_end = db.Column(db.Date, nullable=True)
     is_current = db.Column(db.Boolean, default=False, nullable=False)
+    # Classificação editorial, não presume a natureza dos mandatos históricos já cadastrados.
+    mandate_kind = db.Column(db.String(20), default="nao_informado", nullable=False)
     party = db.Column(db.String(120), nullable=True)
     portrait_url = db.Column(db.String(800), nullable=True)
     biography = db.Column(db.Text, nullable=True)

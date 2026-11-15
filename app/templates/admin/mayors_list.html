@@ -14,7 +14,7 @@
     <thead><tr><th>Foto</th><th>Prefeito</th><th>Mandato</th><th>Status</th><th>Ações</th></tr></thead>
     <tbody>{% for mayor in items %}<tr>
       <td>{% if mayor.portrait_url %}<img src="{{ mayor.portrait_url }}" alt="" class="ed-admin-mayor-thumb">{% else %}<span class="ed-admin-mayor-placeholder"><i class="bi bi-person"></i></span>{% endif %}</td>
-      <td><strong>{{ mayor.name }}</strong><small class="d-block text-muted">{{ mayor.party or 'Partido não informado' }}</small></td>
+      <td><strong>{{ mayor.name }}</strong><small class="d-block text-muted">{{ mayor.party or 'Partido não informado' }} · {{ {'eleito':'Eleito','interventor':'Interventor','provisorio':'Provisório','nao_informado':'Tipo a confirmar'}.get(mayor.mandate_kind, 'Tipo a confirmar') }}</small></td>
       <td>{{ mayor.term_start.strftime('%d/%m/%Y') }} – {% if mayor.term_end %}{{ mayor.term_end.strftime('%d/%m/%Y') }}{% elif mayor.is_current %}atual{% else %}—{% endif %}</td>
       <td><span class="badge {{ 'text-bg-success' if mayor.is_active else 'text-bg-secondary' }}">{{ 'Publicado' if mayor.is_active else 'Oculto' }}</span></td>
       <td><div class="d-flex gap-2 flex-wrap">

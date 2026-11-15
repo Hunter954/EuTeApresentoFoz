@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/mayors-v3.css', v='20261115-v3') }}">{% endblock %}
+{% block content %}
+<nav class="ft-detail-back"><a href="{{ url_for('site.mayors_page', mandato=mayor.id) }}#prefeito-em-destaque"><i class="bi bi-arrow-left" aria-hidden="true"></i> Todos os prefeitos</a></nav>
+<header class="ft-detail-title"><span class="ed-eyebrow"><i class="bi bi-clock-history" aria-hidden="true"></i> Memória política da cidade</span><h1>{{ mayor.name }}</h1><p>Mandato: {{ mayor.term_start.strftime('%d/%m/%Y') }} – {% if mayor.term_end %}{{ mayor.term_end.strftime('%d/%m/%Y') }}{% elif mayor.is_current %}Em exercício{% else %}Término não informado{% endif %}</p></header>
+<article class="ft-detail">
+  <figure class="ft-detail__portrait">{% if mayor.portrait_url %}<img src="{{ mayor.portrait_url }}" alt="Retrato de {{ mayor.name }}">{% else %}<div class="ft-photo-placeholder" role="img" aria-label="Retrato não disponível"><i class="bi bi-person-vcard" aria-hidden="true"></i> Foto histórica não disponível</div>{% endif %}</figure>
+  <div class="ft-detail__content">
+    <div class="ft-detail__facts"><div><span>Início do mandato</span><strong>{{ mayor.term_start.strftime('%d/%m/%Y') }}</strong></div><div><span>Término</span><strong>{% if mayor.term_end %}{{ mayor.term_end.strftime('%d/%m/%Y') }}{% elif mayor.is_current %}Em exercício{% else %}Não informado{% endif %}</strong></div><div><span>Partido</span><strong>{{ mayor.party or 'Não informado' }}</strong></div><div><span>Tipo</span><strong>{{ {'eleito':'Prefeito eleito','interventor':'Interventor','provisorio':'Período provisório'}.get(mayor.mandate_kind,'Não classificado') }}</strong></div></div>
+    <section><h2>Biografia e contexto</h2><p>{{ mayor.biography or 'A redação ainda está reunindo informações sobre este mandato.' }}</p></section>
+    {% if mayor.highlights %}<section><h2>Registros e acontecimentos da gestão</h2><p>{{ mayor.highlights }}</p></section>{% endif %}
+    {% if mayor.source_url %}<a class="ft-detail-source" href="{{ mayor.source_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Consultar fonte histórica</a>{% endif %}
+  </div>
+</article>
+{% endblock %}

@@ -55,6 +55,13 @@ def _ensure_schema_updates():
                 for stmt in photo_statements:
                     conn.execute(text(stmt))
 
+    # Compatível com bancos existentes: preservar mandatos e fotos já cadastrados.
+    if inspector.has_table("mayor_mandate"):
+        mayor_columns = {column["name"] for column in inspector.get_columns("mayor_mandate")}
+        if "mandate_kind" not in mayor_columns:
+            with db.engine.begin() as conn:
+                conn.execute(text("ALTER TABLE mayor_mandate ADD COLUMN mandate_kind VARCHAR(20) NOT NULL DEFAULT 'nao_informado'"))
+
     if inspector.has_table("guide_listing"):
         guide_columns = {col["name"] for col in inspector.get_columns("guide_listing")}
         guide_statements = []

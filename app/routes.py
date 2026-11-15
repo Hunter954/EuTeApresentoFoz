@@ -658,17 +658,70 @@ def city_photos_page():
 
 @site_bp.get("/prefeitos-de-foz")
 def mayors_page():
-    """Linha do tempo editorial em ordem cronológica crescente."""
+    """Acervo cronológico com filtros explícitos e foto de destaque ampliada."""
     _track_view(None)
+    allowed_kinds = {'eleito', 'interventor', 'provisorio'}
+    kind = (request.args.get('tipo') or 'todos').strip()
+    if kind not in allowed_kinds:
+        kind = 'todos'
+    order = request.args.get('ordem', 'asc')
+    if order not in {'asc', 'desc'}:
+        order = 'asc'
+    query_text = (request.args.get('q') or '').strip()[:100]
+    query_fold = query_text.casefold()
+
+    # Lista pequena (história municipal): busca também por ano, nome e partido,
+    # sem depender de extensões SQL específicas do banco.
     mandates = (MayorMandate.query.filter_by(is_active=True)
                 .order_by(MayorMandate.term_start.asc(), MayorMandate.id.asc()).all())
+    if kind != 'todos':
+        mandates = [item for item in mandates if item.mandate_kind == kind]
+    if query_fold:
+        mandates = [item for item in mandates if query_fold in ' '.join(filter(None, [
+            item.name, item.party, str(item.term_start.year),
+            str(item.term_end.year) if item.term_end else '',
+        ])).casefold()]
+    if order == 'desc':
+        mandates.reverse()
+    chosen_id = request.args.get('mandato', type=int)
+    featured = next((item for item in mandates if item.id == chosen_id), None)
+    if featured is None:
+        featured = mandates[0] if mandates else None
+
+    profiles = [dict(
+        id=item.id, name=item.name, portrait=item.portrait_url or '',
+        start=item.term_start.strftime('%d/%m/%Y'),
+        end=item.term_end.strftime('%d/%m/%Y') if item.term_end else ('Em exercício' if item.is_current else 'Data não informada'),
+        years=str(item.term_start.year) + ' – ' + (str(item.term_end.year) if item.term_end else ('atual' if item.is_current else '—')),
+        party=item.party or '', bio=item.biography or '',
+        highlights=item.highlights or '', source=item.source_url or '',
+        kind={'eleito':'Prefeito eleito','interventor':'Interventor','provisorio':'Período provisório'}.get(item.mandate_kind, 'Mandato não classificado'),
+        detail_url=url_for('site.mayor_detail_page', mandate_id=item.id),
+    ) for item in mandates]
     meta = _meta_defaults()
     meta.update({
-        "meta_title": f"Prefeitos de Foz do Iguaçu | {_site_name()}",
-        "meta_description": "Linha do tempo dos mandatos dos prefeitos de Foz do Iguaçu, com fotografias, datas e histórias.",
-        "meta_url": url_for("site.mayors_page", _external=True),
+        'meta_title': f'Prefeitos de Foz do Iguaçu | {_site_name()}',
+        'meta_description': 'Linha do tempo dos mandatos dos prefeitos de Foz do Iguaçu, com fotografias, datas e histórias.',
+        'meta_url': url_for('site.mayors_page', _external=True),
     })
-    return render_template("mayors.html", mandates=mandates, **meta)
+    return render_template('mayors.html', mandates=mandates, featured=featured,
+                           profiles=profiles, selected_kind=kind, selected_order=order,
+                           search_query=query_text, **meta)
+
+
+@site_bp.get('/prefeitos-de-foz/<int:mandate_id>')
+def mayor_detail_page(mandate_id):
+    """Perfil de um mandato publicado; registros ocultos não são expostos."""
+    _track_view(None)
+    mayor = MayorMandate.query.filter_by(id=mandate_id, is_active=True).first_or_404()
+    meta = _meta_defaults()
+    meta.update({
+        'meta_title': f'{mayor.name} | Prefeitos de Foz do Iguaçu | {_site_name()}',
+        'meta_description': (mayor.biography or f'Conheça o mandato de {mayor.name} na história de Foz do Iguaçu.')[:155],
+        'meta_url': url_for('site.mayor_detail_page', mandate_id=mayor.id, _external=True),
+        'meta_image': mayor.portrait_url or meta.get('meta_image'),
+    })
+    return render_template('mayor_detail.html', mayor=mayor, **meta)
 
 
 @site_bp.get("/antes-e-depois")

@@ -76,6 +76,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css', v='20261103-orange2') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/editorial.css', v='20261114-v1') }}">
+  {% block extra_styles %}{% endblock %}
   {% if google_analytics_id %}
   <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
   <script>

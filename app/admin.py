@@ -2051,6 +2051,10 @@ def _mayor_fields_from_request(item):
             valid_image = magic.startswith(b'\xff\xd8\xff') or magic.startswith(b'\x89PNG\r\n\x1a\n') or magic[:6] in (b'GIF87a', b'GIF89a') or (magic.startswith(b'RIFF') and magic[8:12] == b'WEBP')
             if not valid_image:
                 errors.append('O arquivo não contém uma imagem JPG, PNG, GIF ou WebP válida.')
+    kind = (request.form.get('mandate_kind') or 'nao_informado').strip()
+    if kind not in {'nao_informado', 'eleito', 'interventor', 'provisorio'}:
+        errors.append('Selecione um tipo de mandato válido.')
+
     link = (request.form.get('source_url') or '').strip()[:1000]
     if link and urlparse(link).scheme.lower() not in {'http','https'}:
         errors.append('A fonte deve ter endereço começando com https:// ou http://.')
@@ -2064,7 +2068,7 @@ def _mayor_fields_from_request(item):
     if upload and upload.filename:
         portrait = _save_upload(upload, 'mayors')
     updates = dict(
-        name=name, term_start=start, term_end=end, is_current=current,
+        name=name, term_start=start, term_end=end, is_current=current, mandate_kind=kind,
         party=(request.form.get('party') or '').strip()[:120],
         portrait_url=portrait, biography=(request.form.get('biography') or '').strip()[:15000],
         highlights=(request.form.get('highlights') or '').strip()[:15000],
