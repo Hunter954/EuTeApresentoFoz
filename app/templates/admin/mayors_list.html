@@ -1,0 +1,28 @@
+{% extends 'admin/layout.html' %}
+{% block admin_title %}Prefeitos de Foz{% endblock %}
+{% block page_title %}Prefeitos de Foz{% endblock %}
+{% block page_subtitle %}Organize os mandatos em ordem cronológica e publique fotos, datas e informações de cada gestão.{% endblock %}
+{% block admin_content %}
+<section class="panel-card ed-admin-mayors">
+  <div class="panel-head">
+    <div><h2>Linha do tempo dos prefeitos</h2><p>Cada registro representa <strong>um mandato</strong>; cadastre novamente a mesma pessoa caso tenha exercido mais de um mandato.</p></div>
+    <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="{{ url_for('site.mayors_page') }}" target="_blank" rel="noopener">Ver página pública</a><a class="btn btn-dark" href="{{ url_for('admin.mayors_new') }}"><i class="bi bi-plus-lg"></i> Novo mandato</a></div>
+  </div>
+  <p class="small text-muted">Os registros aparecem no site do mais antigo ao mais recente pelo início do mandato; itens ocultos ficam apenas neste painel. Informe a fonte dos dados antes de publicar.</p>
+  {% if items %}
+  <div class="table-responsive"><table class="table align-middle admin-table">
+    <thead><tr><th>Foto</th><th>Prefeito</th><th>Mandato</th><th>Status</th><th>Ações</th></tr></thead>
+    <tbody>{% for mayor in items %}<tr>
+      <td>{% if mayor.portrait_url %}<img src="{{ mayor.portrait_url }}" alt="" class="ed-admin-mayor-thumb">{% else %}<span class="ed-admin-mayor-placeholder"><i class="bi bi-person"></i></span>{% endif %}</td>
+      <td><strong>{{ mayor.name }}</strong><small class="d-block text-muted">{{ mayor.party or 'Partido não informado' }}</small></td>
+      <td>{{ mayor.term_start.strftime('%d/%m/%Y') }} – {% if mayor.term_end %}{{ mayor.term_end.strftime('%d/%m/%Y') }}{% elif mayor.is_current %}atual{% else %}—{% endif %}</td>
+      <td><span class="badge {{ 'text-bg-success' if mayor.is_active else 'text-bg-secondary' }}">{{ 'Publicado' if mayor.is_active else 'Oculto' }}</span></td>
+      <td><div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-sm btn-outline-dark" href="{{ url_for('admin.mayors_edit', item_id=mayor.id) }}">Editar</a>
+        <form method="post" action="{{ url_for('admin.mayors_delete', item_id=mayor.id) }}" onsubmit="return confirm('Excluir este mandato definitivamente?')">{{ form.hidden_tag() }}<button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button></form>
+      </div></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="ed-admin-mayors-empty"><i class="bi bi-clock-history"></i><h3>Acervo de prefeitos vazio</h3><p>Comece cadastrando um mandato com nome, data de posse e, se disponível, uma fotografia histórica.</p><a class="btn btn-dark" href="{{ url_for('admin.mayors_new') }}">Cadastrar primeiro mandato</a></div>{% endif %}
+</section>
+{% endblock %}

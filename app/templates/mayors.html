@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="ed-page-intro ed-mayor-intro">
+  <span class="ed-eyebrow"><i class="bi bi-clock-history" aria-hidden="true"></i> Memória política da cidade</span>
+  <h1>Prefeitos de <em>Foz do Iguaçu</em></h1>
+  <p>Uma linha do tempo de quem esteve à frente do município. Conheça os mandatos, personagens e registros históricos reunidos pela nossa redação.</p>
+</section>
+
+<div class="ed-mayors-topline">
+  <div><span>Arquivo histórico</span><strong>{{ mandates|length }} mandato{{ 's' if mandates|length != 1 else '' }} cadastrado{{ 's' if mandates|length != 1 else '' }}</strong></div>
+  <div><i class="bi bi-arrow-down" aria-hidden="true"></i> Ordem cronológica · do mais antigo ao mais recente</div>
+</div>
+{% if mandates %}
+<ol class="ed-mayor-timeline">
+  {% for mayor in mandates %}
+  <li id="mandato-{{ mayor.id }}" class="ed-mayor-timeline__entry">
+    <div class="ed-mayor-timeline__marker" aria-hidden="true"></div>
+    <article class="ed-mayor-card">
+      <div class="ed-mayor-card__top">
+        <div class="ed-mayor-card__portrait">
+          {% if mayor.portrait_url %}<img src="{{ mayor.portrait_url }}" alt="Foto de {{ mayor.name }}" loading="lazy" decoding="async">
+          {% else %}<i class="bi bi-person-vcard" aria-hidden="true"></i>{% endif %}
+        </div>
+        <div class="ed-mayor-card__identity">
+          <span class="ed-mayor-card__label">{{ loop.index }}º mandato no acervo</span>
+          <h2>{{ mayor.name }}</h2>
+          {% if mayor.party %}<span class="ed-mayor-card__party">{{ mayor.party }}</span>{% endif %}
+          <div class="ed-mayor-card__period"><i class="bi bi-calendar3" aria-hidden="true"></i><time datetime="{{ mayor.term_start.isoformat() }}">{{ mayor.term_start.strftime('%d/%m/%Y') }}</time>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            {% if mayor.term_end %}<time datetime="{{ mayor.term_end.isoformat() }}">{{ mayor.term_end.strftime('%d/%m/%Y') }}</time>{% elif mayor.is_current %}<strong>Em exercício</strong>{% else %}<span>Término não informado</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% if mayor.biography %}<p class="ed-mayor-card__bio">{{ mayor.biography }}</p>{% endif %}
+      {% if mayor.highlights %}<div class="ed-mayor-card__achievements"><span>Registros do mandato</span><p>{{ mayor.highlights }}</p></div>{% endif %}
+      {% if mayor.source_url %}<a class="ed-mayor-card__source" href="{{ mayor.source_url }}" rel="noopener noreferrer" target="_blank">Consultar fonte <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+    </article>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<section class="ed-mayor-empty">
+  <i class="bi bi-archive" aria-hidden="true"></i>
+  <h2>Acervo em preparação</h2>
+  <p>Os mandatos e fotografias ainda estão sendo organizados. A linha do tempo será publicada aqui assim que os registros forem conferidos.</p>
+  <a href="{{ url_for('site.history_page') }}">Ler histórias da cidade <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+</section>
+{% endif %}
+{% endblock %}

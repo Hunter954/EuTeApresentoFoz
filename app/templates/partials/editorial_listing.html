@@ -19,8 +19,8 @@
     </nav>{% endif %}
   </section>
   <aside class="ed-home-rail" aria-label="Publicidade e galeria">
-    {% if ad_sidebar_1 %}<div class="ed-ad ed-ad--square"><span>Publicidade</span>{{ ad_sidebar_1|safe }}</div>{% endif %}
+    {% if ad_slot_enabled('sidebar_1') %}{% set slot_html = ad_sidebar_1 %}{% set ad_label = 'Lateral 1' %}{% set dimensions = '300 × 300 px' %}{% set size = 'square' %}{% set format = 'square' %}{% set extra_class = '' %}{% include 'partials/ad_placement.html' %}{% endif %}
     <section class="ed-rail-box"><span class="ed-eyebrow">Memória fotográfica</span><h2>A outra Foz também está aqui.</h2><p>Revisite a cidade pelas fotografias, histórias e comparações do passado com o presente.</p><a href="{{ url_for('site.city_photos_page') }}"><i class="bi bi-images"></i> Explorar acervo <i class="bi bi-arrow-right"></i></a><a href="{{ url_for('site.before_after_page') }}"><i class="bi bi-layout-split"></i> Antes e depois <i class="bi bi-arrow-right"></i></a></section>
-    {% if ad_sidebar_2 %}<div class="ed-ad ed-ad--square"><span>Publicidade</span>{{ ad_sidebar_2|safe }}</div>{% endif %}
+    {% if ad_slot_enabled('sidebar_2') %}{% set slot_html = ad_sidebar_2 %}{% set ad_label = 'Lateral 2' %}{% set dimensions = '300 × 300 px' %}{% set size = 'square' %}{% set format = 'square' %}{% set extra_class = '' %}{% include 'partials/ad_placement.html' %}{% endif %}
   </aside>
 </div>

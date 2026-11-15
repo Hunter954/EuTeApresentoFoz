@@ -136,6 +136,23 @@ class CityPhoto(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
 
+class MayorMandate(db.Model):
+    """Mandato cadastrado pela redação; uma pessoa pode ter vários mandatos."""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(220), nullable=False)
+    term_start = db.Column(db.Date, nullable=False, index=True)
+    term_end = db.Column(db.Date, nullable=True)
+    is_current = db.Column(db.Boolean, default=False, nullable=False)
+    party = db.Column(db.String(120), nullable=True)
+    portrait_url = db.Column(db.String(800), nullable=True)
+    biography = db.Column(db.Text, nullable=True)
+    highlights = db.Column(db.Text, nullable=True)
+    source_url = db.Column(db.String(1000), nullable=True)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
 class BeforeAfter(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(220), nullable=False)

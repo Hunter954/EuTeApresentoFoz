@@ -1,0 +1,24 @@
+{% extends 'admin/layout.html' %}
+{% block admin_title %}{{ 'Novo mandato' if mode == 'new' else 'Editar mandato' }}{% endblock %}
+{% block page_title %}{{ 'Cadastrar prefeito' if mode == 'new' else 'Editar prefeito / mandato' }}{% endblock %}
+{% block page_subtitle %}Cadastre informações históricas por mandato. O site ordena tudo automaticamente pela data de início.{% endblock %}
+{% block admin_content %}
+<form class="panel-card ed-admin-mayor-form" method="post" enctype="multipart/form-data">
+  {{ form.hidden_tag() }}
+  <div class="panel-head"><div><h2>Dados do mandato</h2><p>Campos com * são obrigatórios. Consulte as datas antes de publicar o registro.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('admin.mayors_list') }}">Voltar à lista</a></div>
+  <div class="row g-3">
+    <div class="col-md-7"><label class="form-label" for="mayorName">Nome completo *</label><input id="mayorName" class="form-control" type="text" name="name" maxlength="220" value="{{ request.form.get('name', item.name or '') }}" required placeholder="Nome do prefeito"></div>
+    <div class="col-md-5"><label class="form-label" for="mayorParty">Partido (opcional)</label><input id="mayorParty" class="form-control" type="text" name="party" maxlength="120" value="{{ request.form.get('party', item.party or '') }}" placeholder="Conforme a época do mandato"></div>
+    <div class="col-md-4"><label class="form-label" for="mayorFrom">Início do mandato *</label><input id="mayorFrom" class="form-control" type="date" name="term_start" value="{{ request.form.get('term_start', item.term_start.isoformat() if item.term_start else '') }}" required></div>
+    <div class="col-md-4"><label class="form-label" for="mayorTo">Término do mandato</label><input id="mayorTo" class="form-control" type="date" name="term_end" value="{{ request.form.get('term_end', item.term_end.isoformat() if item.term_end else '') }}"><small class="form-text">Deixe em branco se o término não for conhecido ou ainda não ocorreu.</small></div>
+    <div class="col-md-4 d-flex align-items-center"><label class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" name="is_current" value="1" {% if (request.form.get('is_current') == '1' if request.method == 'POST' else item.is_current) %}checked{% endif %}><span class="form-check-label ms-2">Mandato em exercício (sem data de término)</span></label></div>
+    <div class="col-md-6"><label class="form-label" for="mayorPhoto">Foto do prefeito</label><input id="mayorPhoto" class="form-control" type="file" name="portrait_file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"><small class="form-text">JPG, PNG ou WebP preferencialmente; retrato vertical recomendado (ex.: 600 × 750 px).</small></div>
+    <div class="col-md-6"><label class="form-label" for="mayorUrl">Ou link da imagem</label><input id="mayorUrl" class="form-control" type="text" name="portrait_url" maxlength="800" value="{{ request.form.get('portrait_url', item.portrait_url or '') }}" placeholder="https://... ou /media/...">{% if item.portrait_url %}<img src="{{ item.portrait_url }}" alt="Retrato atual" class="ed-admin-mayor-photo mt-2">{% endif %}</div>
+    <div class="col-12"><label class="form-label" for="mayorBio">Biografia / contexto</label><textarea id="mayorBio" class="form-control" name="biography" rows="5" maxlength="15000" placeholder="Quem foi, trajetória e contexto histórico...">{{ request.form.get('biography', item.biography or '') }}</textarea></div>
+    <div class="col-12"><label class="form-label" for="mayorHighlights">Principais registros da gestão</label><textarea id="mayorHighlights" class="form-control" name="highlights" rows="4" maxlength="15000" placeholder="Projetos, ações, fatos históricos, observações...">{{ request.form.get('highlights', item.highlights or '') }}</textarea></div>
+    <div class="col-12"><label class="form-label" for="mayorSource">Link da fonte (recomendado)</label><input id="mayorSource" class="form-control" type="url" name="source_url" maxlength="1000" value="{{ request.form.get('source_url', item.source_url or '') }}" placeholder="https://arquivo-publico-ou-fonte-oficial..."></div>
+    <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="is_active" value="1" {% if (request.form.get('is_active') == '1' if request.method == 'POST' else item.is_active) %}checked{% endif %}><span class="form-check-label ms-2">Publicar na página dos prefeitos</span></label></div>
+  </div>
+  <div class="d-flex gap-2 mt-4"><button class="btn btn-dark" type="submit">Salvar mandato</button><a class="btn btn-outline-secondary" href="{{ url_for('admin.mayors_list') }}">Cancelar</a></div>
+</form>
+{% endblock %}

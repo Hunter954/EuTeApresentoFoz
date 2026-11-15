@@ -27,6 +27,7 @@ from .models import (
     Category,
     ChatMessage,
     CityPhoto,
+    MayorMandate,
     PageView,
     Post,
     Product,
@@ -121,6 +122,11 @@ def _get_ad(key: str) -> str:
     return slot.html
 
 
+def _ad_slot_enabled(key: str) -> bool:
+    slot = AdSlot.query.filter_by(key=key).first()
+    return bool(slot and slot.is_active)
+
+
 def _setting(key: str, default: str = "") -> str:
     s = SiteSetting.query.filter_by(key=key).first()
     return s.value if s and s.value is not None else default
@@ -189,6 +195,7 @@ def _fixed_nav_pages():
         {"label": "Histórias", "endpoint": "site.history_page"},
         {"label": "Fotos da Cidade", "endpoint": "site.city_photos_page"},
         {"label": "Antes e Depois", "endpoint": "site.before_after_page"},
+        {"label": "Prefeitos de Foz", "endpoint": "site.mayors_page"},
         {"label": "Contato", "endpoint": "site.contact"},
     ]
 
@@ -204,6 +211,7 @@ def _format_topbar_date(value=None):
 def inject_site_globals():
     return {
         "nav_pages": _fixed_nav_pages(),
+        "ad_slot_enabled": _ad_slot_enabled,
         "logo_url": _setting("logo_url", ""),
         "site_name_value": _site_name(),
         "site_tagline_value": _site_tagline(),
@@ -554,6 +562,7 @@ def home():
         whatsapp_groups=_active_groups(6),
         city_photos=[p for p in _active_photos(18) if p.image_url][:6],
         gallery_albums=_gallery_album_summary()[:5],
+        mayor_preview=MayorMandate.query.filter_by(is_active=True).order_by(MayorMandate.term_start.desc(), MayorMandate.id.desc()).limit(3).all(),
         ad_header=_get_ad("header_top"),
         ad_home_middle=_get_ad("home_top"),
         ad_article_end=_get_ad("home_mid"),
@@ -645,6 +654,21 @@ def city_photos_page():
                            albums=_gallery_album_summary(), decades=decades, selected_album=album,
                            selected_decade=decade, ad_gallery_top=_get_ad('gallery_top'),
                            ad_gallery_bottom=_get_ad('gallery_bottom'), **meta)
+
+
+@site_bp.get("/prefeitos-de-foz")
+def mayors_page():
+    """Linha do tempo editorial em ordem cronológica crescente."""
+    _track_view(None)
+    mandates = (MayorMandate.query.filter_by(is_active=True)
+                .order_by(MayorMandate.term_start.asc(), MayorMandate.id.asc()).all())
+    meta = _meta_defaults()
+    meta.update({
+        "meta_title": f"Prefeitos de Foz do Iguaçu | {_site_name()}",
+        "meta_description": "Linha do tempo dos mandatos dos prefeitos de Foz do Iguaçu, com fotografias, datas e histórias.",
+        "meta_url": url_for("site.mayors_page", _external=True),
+    })
+    return render_template("mayors.html", mandates=mandates, **meta)
 
 
 @site_bp.get("/antes-e-depois")

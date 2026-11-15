@@ -1,0 +1,13 @@
+{# Defina slot_html, size, ad_label, format e opcionalmente extra_class ao incluir. #}
+<div class="ed-ad ed-ad--{{ format|default('wide') }} {{ extra_class|default('') }}" aria-label="Publicidade — {{ ad_label }}">
+  <span>Publicidade</span>
+  {% if slot_html %}
+    {{ slot_html|safe }}
+  {% else %}
+    <div class="ed-ad-reserved ed-ad-reserved--{{ size|default('standard') }}" aria-label="Espaço publicitário disponível — {{ dimensions }}">
+      <i class="bi bi-badge-ad" aria-hidden="true"></i>
+      <div><strong>Espaço publicitário</strong><small>{{ ad_label }} <span aria-hidden="true">·</span> {{ dimensions }}</small></div>
+      <span class="ed-ad-reserved__status">Disponível para anunciar</span>
+    </div>
+  {% endif %}
+</div>

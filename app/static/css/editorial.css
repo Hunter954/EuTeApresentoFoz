@@ -423,3 +423,106 @@ a:hover{color:var(--ed-orange-dark)}
 
 .ed-compare-links{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:5px;margin-top:10px}
 .ed-compare-links a{font-size:10px;color:var(--ed-orange-dark);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+
+/* Publicidade editorial 2026/11: posicoes reais, sem blocos laranja cegos. */
+.ed-ad--slim{margin:19px auto 32px;width:100%;}
+.ed-ad--slim .ad-slot-banner--wide{aspect-ratio:1170/120;min-height:120px;}
+.ed-global-ad .ad-slot-banner--wide{aspect-ratio:1170/120;}
+.ed-ad-reserved{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:16px;
+  width:100%;padding:18px 22px;min-width:0;
+  border:1px dashed #e5ac86;border-radius:9px;
+  background:repeating-linear-gradient(-45deg,#fffaf6,#fffaf6 14px,#fff6f0 14px,#fff6f0 28px);
+  text-align:left;color:#78482e;
+}
+.ed-ad-reserved--slim{height:120px;min-height:120px;}
+.ed-ad-reserved--standard{aspect-ratio:1170/250;min-height:160px;}
+.ed-ad-reserved--square{aspect-ratio:1/1;min-height:225px;flex-direction:column;text-align:center;padding:18px;gap:10px;}
+.ed-ad-reserved>i{font-size:27px;display:grid;place-items:center;width:48px;height:48px;border-radius:11px;background:#ffede1;color:#c45b23;flex:0 0 auto;}
+.ed-ad-reserved strong{display:block;color:#713e24;font-size:15px;font-weight:800;line-height:1.3;}
+.ed-ad-reserved small{display:block;font-size:11px;color:#976448;margin-top:4px;}
+.ed-ad-reserved__status{display:inline-flex;align-items:center;border:1px solid #ecc6ae;border-radius:99px;padding:7px 11px;font-size:10px;font-weight:800;white-space:nowrap;color:#a2542c;}
+.ed-ad-reserved--square .ed-ad-reserved__status{white-space:normal;}
+.ed-ad--slim .ad-slot-banner img,.ed-ad--slim .ad-rotator__slide{width:100%;height:100%;}
+.ed-home-rail .ed-ad{width:100%;}
+
+/* Linha do tempo de prefeitos */
+.ed-mayor-intro{padding-bottom:26px;margin-bottom:22px;border-bottom:1px solid var(--ed-line);}
+.ed-mayor-intro h1{max-width:850px;}
+.ed-mayor-intro p{max-width:700px;line-height:1.7;color:var(--ed-muted);font-size:15px;margin-top:16px;}
+.ed-mayors-topline{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 22px;margin:0 0 32px;background:var(--ed-soft);border:1px solid var(--ed-line);border-radius:9px;}
+.ed-mayors-topline>div:first-child span{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:var(--ed-orange-dark);display:block;}
+.ed-mayors-topline strong{font-size:17px;font-weight:850;}
+.ed-mayors-topline>div:last-child{color:var(--ed-muted);font-size:12px;display:flex;align-items:center;gap:10px;}
+.ed-mayor-timeline{position:relative;list-style:none;padding:0;margin:0;display:grid;gap:32px;}
+.ed-mayor-timeline::before{content:"";position:absolute;top:16px;bottom:16px;left:50%;width:2px;background:linear-gradient(180deg,#f48b45,#f7cfb4);transform:translateX(-50%);}
+.ed-mayor-timeline__entry{position:relative;width:calc(50% - 35px);min-width:0;scroll-margin-top:100px;}
+.ed-mayor-timeline__entry:nth-child(even){margin-left:calc(50% + 35px);}
+.ed-mayor-timeline__marker{position:absolute;top:32px;right:-43px;width:16px;height:16px;border:4px solid var(--ed-orange);border-radius:50%;background:var(--ed-surface);box-shadow:0 0 0 5px var(--ed-surface);z-index:1;}
+.ed-mayor-timeline__entry:nth-child(even) .ed-mayor-timeline__marker{right:auto;left:-43px;}
+.ed-mayor-card{border:1px solid var(--ed-line);background:var(--ed-surface);border-radius:13px;padding:23px;box-shadow:0 8px 22px rgba(40,25,17,.045);}
+.ed-mayor-card__top{display:flex;align-items:flex-start;gap:19px;}
+.ed-mayor-card__portrait{width:104px;height:126px;border-radius:9px;background:var(--ed-orange-light);display:grid;place-items:center;flex:0 0 auto;overflow:hidden;color:var(--ed-orange-dark);}
+.ed-mayor-card__portrait img{width:100%;height:100%;object-fit:cover;}
+.ed-mayor-card__portrait i{font-size:38px;}
+.ed-mayor-card__identity{min-width:0;flex:1;}
+.ed-mayor-card__label{font-size:10px;font-weight:850;color:var(--ed-orange-dark);letter-spacing:.07em;text-transform:uppercase;}
+.ed-mayor-card h2{font-size:clamp(19px,2vw,25px);line-height:1.2;font-weight:850;letter-spacing:-.03em;margin:7px 0 10px;}
+.ed-mayor-card__party{display:inline-flex;font-size:10px;border-radius:99px;background:var(--ed-orange-light);color:var(--ed-orange-dark);padding:4px 10px;font-weight:800;margin-bottom:9px;}
+.ed-mayor-card__period{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px;font-weight:800;color:var(--ed-ink);}
+.ed-mayor-card__period i{color:var(--ed-orange-dark);}
+.ed-mayor-card__bio,.ed-mayor-card__achievements p{font-size:13px;line-height:1.8;white-space:pre-line;color:var(--ed-muted);margin:18px 0 0;overflow-wrap:anywhere;}
+.ed-mayor-card__achievements{border-top:1px solid var(--ed-line);padding-top:17px;margin-top:17px;}
+.ed-mayor-card__achievements>span{font-size:11px;font-weight:850;color:var(--ed-orange-dark);text-transform:uppercase;letter-spacing:.05em;}
+.ed-mayor-card__achievements p{margin-top:7px;}
+.ed-mayor-card__source{display:inline-flex;align-items:center;gap:9px;margin-top:17px;color:var(--ed-orange-dark);font-size:12px;font-weight:850;}
+.ed-mayor-empty{border:1px dashed var(--ed-line);background:var(--ed-soft);padding:64px 25px;text-align:center;border-radius:12px;}
+.ed-mayor-empty>i{font-size:36px;color:var(--ed-orange-dark);}
+.ed-mayor-empty h2{font-size:27px;font-weight:850;margin:15px 0 10px;}
+.ed-mayor-empty p{max-width:600px;margin:0 auto 16px;color:var(--ed-muted);line-height:1.65;}
+.ed-mayor-empty a{font-size:12px;color:var(--ed-orange-dark);font-weight:850;}
+.ed-mayors-promo__body{display:flex;justify-content:space-between;align-items:center;gap:32px;padding:25px;background:var(--ed-soft);border:1px solid var(--ed-line);border-radius:12px;}
+.ed-mayors-promo__body>div:first-child{max-width:440px;}
+.ed-mayors-promo__body>div:first-child>i{font-size:26px;color:var(--ed-orange-dark);}
+.ed-mayors-promo__body p{font-size:14px;line-height:1.6;color:var(--ed-muted);margin:9px 0 15px;}
+.ed-mayors-promo__action{font-size:12px;font-weight:850;color:var(--ed-orange-dark);}
+.ed-mayors-promo__people{display:flex;align-items:center;gap:14px;}
+.ed-mayors-promo__person{display:grid;justify-items:center;gap:6px;text-align:center;width:98px;min-width:0;color:var(--ed-ink);}
+.ed-mayors-promo__person>img,.ed-mayors-promo__person>i{width:65px;height:65px;border-radius:50%;border:3px solid var(--ed-surface);outline:1px solid var(--ed-line);object-fit:cover;display:grid;place-items:center;background:var(--ed-orange-light);font-size:29px;color:var(--ed-orange-dark);}
+.ed-mayors-promo__person strong{display:block;max-width:100%;font-size:11px;line-height:1.3;white-space:normal;}
+.ed-mayors-promo__person small{font-size:10px;color:var(--ed-muted);}
+:root[data-theme="dark"] .ed-ad-reserved{background:repeating-linear-gradient(-45deg,#29211e,#29211e 14px,#332620 14px,#332620 28px);border-color:#8d4d2b;}
+:root[data-theme="dark"] .ed-ad-reserved strong{color:#ffcb9c;}
+:root[data-theme="dark"] .ed-ad-reserved small,:root[data-theme="dark"] .ed-ad-reserved__status{color:#f8ad79;}
+:root[data-theme="dark"] .ed-ad-reserved>i{background:#493020;color:#fbb17a;}
+@media(max-width:991px){
+  .ed-mayor-timeline::before{left:16px;transform:none;}
+  .ed-mayor-timeline__entry,.ed-mayor-timeline__entry:nth-child(even){width:calc(100% - 48px);margin-left:48px;}
+  .ed-mayor-timeline__marker,.ed-mayor-timeline__entry:nth-child(even) .ed-mayor-timeline__marker{left:-40px;right:auto;}
+  .ed-mayors-promo__body{flex-wrap:wrap;}
+  .ed-mayors-promo__body>div:first-child{max-width:100%;}
+}
+@media(max-width:767px){
+  .ed-ad--slim{margin-top:14px;margin-bottom:28px;}
+  .ed-ad-reserved--slim{min-height:120px;height:auto;}
+  .ed-ad-reserved--standard{aspect-ratio:auto;min-height:140px;}
+  .ed-ad-reserved{gap:11px;padding:15px;}
+  .ed-ad-reserved>i{width:36px;height:36px;font-size:20px;}
+  .ed-ad-reserved__status{display:none;}
+  .ed-ad-reserved strong{font-size:12px;}
+  .ed-ad-reserved small{font-size:10px;}
+  .ed-ad-reserved--square{min-height:180px;}
+  .ed-mayors-topline{align-items:flex-start;flex-direction:column;gap:6px;}
+  .ed-mayors-topline>div:last-child{font-size:11px;}
+  .ed-mayor-timeline{gap:17px;}
+  .ed-mayor-timeline__entry,.ed-mayor-timeline__entry:nth-child(even){width:calc(100% - 33px);margin-left:33px;}
+  .ed-mayor-timeline::before{left:10px;}
+  .ed-mayor-timeline__marker,.ed-mayor-timeline__entry:nth-child(even) .ed-mayor-timeline__marker{left:-31px;top:29px;}
+  .ed-mayor-card{padding:17px;}
+  .ed-mayor-card__top{gap:13px;}
+  .ed-mayor-card__portrait{width:73px;height:91px;}
+  .ed-mayor-card h2{font-size:19px;}
+  .ed-mayor-card__period{font-size:10px;}
+  .ed-mayors-promo__body{padding:17px;}
+  .ed-mayors-promo__people{flex-wrap:wrap;}
+}

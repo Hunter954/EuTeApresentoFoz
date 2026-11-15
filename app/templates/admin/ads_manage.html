@@ -8,7 +8,7 @@
     <div class="panel-head">
       <div>
         <h2>Configurar banners</h2>
-        <p>Envie uma ou várias imagens para esse local e informe o link de clique de cada uma.</p>
+        <p>Use uma ou várias artes na medida indicada e informe o destino de cada anúncio.</p>
       </div>
       <a class="btn btn-outline-secondary" href="{{ url_for('admin.ads_editor') }}">Voltar</a>
     </div>
@@ -49,6 +49,7 @@
       <i class="bi bi-info-circle"></i> Pode deixar mais de um banner nesse mesmo local. O sistema faz a rotação automaticamente no site e a arte ideal para esse espaço é <strong>{{ slot_data.dimensions }}</strong>.
     </div>
 
+    <p class="small text-muted mb-2">Sem arte cadastrada, o site mostra um espaço publicitário reservado, com a medida e indicação de disponibilidade. Para retirar um anúncio, remova sua imagem e salve.</p>
     <div class="ads-banner-list" data-banner-list>
       {% for banner in payload.banners %}
       <div class="ads-banner-item" data-banner-item>
@@ -98,7 +99,7 @@
     <div class="panel-head">
       <div><h2>Prévia rápida</h2><p>Referência visual do formato desse espaço.</p></div>
     </div>
-    <div class="ads-preview-slot ads-preview-slot--{{ slot_data.shape }} is-static">
+    <div class="ads-preview-slot ads-preview-slot--{{ slot_data.shape }} {% if slot.key in ['header_top', 'home_top'] %}ads-preview-slot--slim{% endif %} is-static">
       <span class="ads-preview-badge">{{ slot_data.label }}</span>
       <div class="ads-preview-art {% if payload.banners and payload.banners[0].image %}has-image{% endif %}">{% if payload.banners and payload.banners[0].image %}<img src="{{ payload.banners[0].image }}" alt="{{ slot_data.label }}">{% else %}<strong>{{ slot_data.label }}</strong><small>{{ slot_data.hint }}</small>{% endif %}</div>
       <div class="ads-preview-meta"><strong>{{ slot_data.dimensions }}</strong><span>{{ payload.banners|length }} banner(s) • {{ payload.interval_seconds or 5 }}s de rotação</span></div>
@@ -149,7 +150,11 @@
       btn.onclick = () => {
         const items = list.querySelectorAll('[data-banner-item]');
         if (items.length <= 1) {
-          alert('Este espaço precisa ter pelo menos um banner.');
+          const row = btn.closest('[data-banner-item]');
+          row.querySelector('[name="banner_existing_image[]"]').value = '';
+          row.querySelectorAll('input[type="text"], input[type="url"], input[type="file"]').forEach(input => { input.value = ''; });
+          const thumb = row.querySelector('.ads-current-image');
+          if (thumb) { thumb.classList.remove('has-image'); thumb.innerHTML = '<span>Sem imagem enviada</span>'; }
           return;
         }
         btn.closest('[data-banner-item]').remove();

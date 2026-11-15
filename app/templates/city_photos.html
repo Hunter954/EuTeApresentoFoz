@@ -3,7 +3,7 @@
 <nav class="ed-breadcrumb" aria-label="Caminho"><a href="{{ url_for('site.home') }}">Início</a><i class="bi bi-chevron-right"></i><span>Fotos da cidade</span></nav>
 <section class="ed-page-intro ed-gallery-intro"><span class="ed-eyebrow">Acervo fotográfico de Foz</span><h1>Uma cidade. <em>Mil histórias.</em></h1><p>Descubra Foz do Iguaçu por suas fotografias: do cotidiano de outros tempos às paisagens que fazem parte da nossa identidade.</p></section>
 
-{% if ad_gallery_top %}<div class="ed-ad ed-ad--wide"><span>Publicidade</span>{{ ad_gallery_top|safe }}</div>{% endif %}
+{% if ad_slot_enabled('gallery_top') %}{% set slot_html = ad_gallery_top %}{% set ad_label = 'Galeria · topo' %}{% set dimensions = '1170 × 250 px' %}{% set size = 'standard' %}{% set format = 'wide' %}{% include 'partials/ad_placement.html' %}{% endif %}
 
 <form class="ed-gallery-filters" action="{{ url_for('site.city_photos_page') }}" method="get" aria-label="Filtrar fotografias">
   <label for="gallery-album">Coleção <select id="gallery-album" name="album"><option value="">Todos os álbuns</option>{% for album in albums %}<option value="{{ album.name }}" {% if selected_album == album.name %}selected{% endif %}>{{ album.name }} ({{ album.count }})</option>{% endfor %}</select></label>
@@ -32,7 +32,7 @@
 </nav>{% endif %}
 {% else %}<div class="ed-empty"><i class="bi bi-images"></i><h2>Nenhuma foto encontrada nesta seleção.</h2><p>{% if selected_album or selected_decade %}Tente outro álbum ou período.{% else %}O acervo está sendo organizado. Fotos podem ser adicionadas pelo painel administrativo.{% endif %}</p><a href="{{ url_for('site.city_photos_page') }}">Ver todo o acervo</a></div>{% endif %}
 
-{% if ad_gallery_bottom %}<div class="ed-ad ed-ad--wide ed-ad--bottom"><span>Publicidade</span>{{ ad_gallery_bottom|safe }}</div>{% endif %}
+{% if ad_slot_enabled('gallery_bottom') %}{% set slot_html = ad_gallery_bottom %}{% set ad_label = 'Galeria · final' %}{% set dimensions = '1170 × 250 px' %}{% set size = 'standard' %}{% set format = 'wide' %}{% set extra_class = 'ed-ad--bottom' %}{% include 'partials/ad_placement.html' %}{% endif %}
 
 <dialog class="ed-lightbox" data-gallery-dialog aria-label="Visualizador de fotografias">
   <div class="ed-lightbox__top"><span><i class="bi bi-images"></i> Acervo de Foz do Iguaçu</span><button type="button" data-photo-close aria-label="Fechar visualização"><i class="bi bi-x-lg"></i></button></div>

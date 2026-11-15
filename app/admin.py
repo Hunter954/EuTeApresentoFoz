@@ -9,11 +9,12 @@ from uuid import uuid4
 from urllib.parse import urlparse
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, current_app, abort
+from flask_wtf import FlaskForm
 from flask_login import login_user, logout_user, login_required, current_user
 from sqlalchemy import func, desc, or_
 from werkzeug.utils import secure_filename
 
-from .models import db, User, AdSlot, SiteSetting, PageView, Post, Category, post_categories, AnalyticsSession, Product, CityPhoto, BeforeAfter, WhatsAppGroup, ChatMessage
+from .models import db, User, AdSlot, SiteSetting, PageView, Post, Category, post_categories, AnalyticsSession, Product, CityPhoto, MayorMandate, BeforeAfter, WhatsAppGroup, ChatMessage
 from .sync import download_external_image
 from .forms import LoginForm, AdSlotForm, CategoryForm, PostAdminForm
 from .wp_client import WPClient
@@ -121,37 +122,37 @@ def _default_slot_layout_meta() -> dict:
     return {
         'header_top': {
             'label': 'Topo do site',
-            'hint': 'Faixa principal do cabeçalho',
+            'hint': 'Banner horizontal abaixo do menu, em toda a largura alinhada ao portal',
             'shape': 'wide',
-            'dimensions': '1170 × 250 px',
+            'dimensions': '1170 × 120 px',
         },
         'home_top': {
-            'label': 'Meio da home',
-            'hint': 'Banner exibido no meio da página inicial',
+            'label': 'Home — faixa horizontal',
+            'hint': 'Logo após os destaques; faixa horizontal alinhada ao conteúdo com altura de 120 px',
             'shape': 'wide',
-            'dimensions': '1170 × 250 px',
+            'dimensions': '1170 × 120 px',
         },
         'home_mid': {
-            'label': 'Final da matéria',
+            'label': 'Matéria — encerramento',
             'hint': 'Banner exibido somente no fim das matérias',
             'shape': 'wide',
             'dimensions': '1170 × 250 px',
         },
         'home_bottom': {
-            'label': 'Rodapé',
-            'hint': 'Banner grande no rodapé do site',
+            'label': 'Home — banner inferior',
+            'hint': 'Faixa abaixo das reportagens, antes do encerramento da home',
             'shape': 'wide',
-            'dimensions': '420 × 170 px',
+            'dimensions': '1170 × 250 px',
         },
         'sidebar_1': {
             'label': 'Lateral 1',
-            'hint': 'Primeiro banner lateral da sessão de categorias',
+            'hint': 'Primeira publicidade na lateral das últimas notícias',
             'shape': 'square',
             'dimensions': '300 × 300 px',
         },
         'sidebar_2': {
             'label': 'Lateral 2',
-            'hint': 'Segundo banner lateral do site',
+            'hint': 'Segunda publicidade na lateral das últimas notícias',
             'shape': 'square',
             'dimensions': '300 × 300 px',
         },
@@ -238,6 +239,8 @@ def _build_slot_payload_from_request(slot: AdSlot):
     for idx in range(total):
         title = (titles[idx] if idx < len(titles) else '').strip()
         link = (links[idx] if idx < len(links) else '').strip()
+        if link and urlparse(link).scheme.lower() not in ('http', 'https'):
+            link = ''
         existing_image = (existing_images[idx] if idx < len(existing_images) else '').strip()
         upload = uploads[idx] if idx < len(uploads) else None
         image = existing_image
@@ -1786,11 +1789,7 @@ def ads_manage_post(slot_id):
     slot.name = (request.form.get('name') or slot.name or '').strip() or slot.name
     slot.is_active = bool(request.form.get('is_active'))
     payload, removed_local_images = _build_slot_payload_from_request(slot)
-    if not payload['banners']:
-        flash('Adicione pelo menos um banner com imagem para esse espaço.', 'danger')
-        slot_data = _slot_card_data(slot)
-        payload['banners'] = [{'title': '', 'link': '', 'image': ''}]
-        return render_template("admin/ads_manage.html", slot=slot, slot_data=slot_data, payload=payload, **_common_admin_context("ads"))
+    # Sem banners = espaço reservado visível no site; não exige imagem fictícia.
     slot.html = '__ADCFG__' + json.dumps(payload, ensure_ascii=False)
     db.session.commit()
     for image in removed_local_images:
@@ -2005,3 +2004,142 @@ def sync_wp_now():
     except Exception as e:
         flash(f"Erro ao sincronizar: {e}", "danger")
     return redirect(url_for("admin.dashboard"))
+
+
+class _MayorForm(FlaskForm):
+    """Only CSRF; fields are validated explicitly to keep controls readable."""
+
+
+def _delete_mayor_upload(url):
+    path = urlparse(url or '').path
+    prefix = current_app.config['MEDIA_URL_PREFIX'].rstrip('/') + '/mayors/'
+    if path.startswith(prefix) and '..' not in Path(path).parts:
+        _delete_local_media(url)
+
+
+def _mayor_fields_from_request(item):
+    errors = []
+    name = (request.form.get('name') or '').strip()[:220]
+    if not name:
+        errors.append('Informe o nome do prefeito.')
+    start_text = (request.form.get('term_start') or '').strip()
+    end_text = (request.form.get('term_end') or '').strip()
+    try:
+        start = date.fromisoformat(start_text)
+    except ValueError:
+        start = None
+        errors.append('Informe a data de início do mandato.')
+    try:
+        end = date.fromisoformat(end_text) if end_text else None
+    except ValueError:
+        end = None
+        errors.append('A data de término é inválida.')
+    current = request.form.get('is_current') == '1'
+    if current and end:
+        errors.append('Para mandato em exercício, deixe o término em branco.')
+    if start and end and end < start:
+        errors.append('A data de término não pode ser anterior ao início.')
+
+    upload = request.files.get('portrait_file')
+    if upload and upload.filename:
+        ext = _file_ext(upload.filename)
+        if ext not in {'.jpg','.jpeg','.png','.webp','.gif'}:
+            errors.append('A fotografia deve ser JPG, PNG, WebP ou GIF.')
+        else:
+            magic = upload.stream.read(16)
+            upload.stream.seek(0)
+            valid_image = magic.startswith(b'\xff\xd8\xff') or magic.startswith(b'\x89PNG\r\n\x1a\n') or magic[:6] in (b'GIF87a', b'GIF89a') or (magic.startswith(b'RIFF') and magic[8:12] == b'WEBP')
+            if not valid_image:
+                errors.append('O arquivo não contém uma imagem JPG, PNG, GIF ou WebP válida.')
+    link = (request.form.get('source_url') or '').strip()[:1000]
+    if link and urlparse(link).scheme.lower() not in {'http','https'}:
+        errors.append('A fonte deve ter endereço começando com https:// ou http://.')
+    image_link = (request.form.get('portrait_url') or '').strip()[:800]
+    if image_link and not (image_link.startswith('/media/') or urlparse(image_link).scheme.lower() in {'http','https'}):
+        errors.append('Use uma URL HTTP(S) válida ou um caminho /media/ para a foto.')
+    if errors:
+        return errors, None
+
+    portrait = image_link
+    if upload and upload.filename:
+        portrait = _save_upload(upload, 'mayors')
+    updates = dict(
+        name=name, term_start=start, term_end=end, is_current=current,
+        party=(request.form.get('party') or '').strip()[:120],
+        portrait_url=portrait, biography=(request.form.get('biography') or '').strip()[:15000],
+        highlights=(request.form.get('highlights') or '').strip()[:15000],
+        source_url=link, is_active=(request.form.get('is_active') == '1'),
+        updated_at=datetime.utcnow(),
+    )
+    return [], updates
+
+
+@admin_bp.get('/prefeitos')
+@login_required
+def mayors_list():
+    r = _require_admin()
+    if r: return r
+    items = MayorMandate.query.order_by(MayorMandate.term_start.asc(), MayorMandate.id.asc()).all()
+    return render_template('admin/mayors_list.html', items=items, form=_MayorForm(), **_common_admin_context('mayors'))
+
+
+@admin_bp.route('/prefeitos/novo', methods=['GET','POST'])
+@login_required
+def mayors_new():
+    r = _require_admin()
+    if r: return r
+    form = _MayorForm()
+    item = MayorMandate(is_active=True)
+    if form.validate_on_submit():
+        errors, updates = _mayor_fields_from_request(item)
+        if not errors:
+            for field, value in updates.items(): setattr(item, field, value)
+            db.session.add(item)
+            db.session.commit()
+            flash('Mandato cadastrado na linha do tempo.', 'success')
+            return redirect(url_for('admin.mayors_list'))
+        for error in errors: flash(error, 'danger')
+    elif request.method == 'POST':
+        flash('Sessão expirada ou formulário inválido. Recarregue e tente novamente.', 'danger')
+    return render_template('admin/mayor_form.html', item=item, form=form, mode='new', **_common_admin_context('mayors'))
+
+
+@admin_bp.route('/prefeitos/<int:item_id>/editar', methods=['GET','POST'])
+@login_required
+def mayors_edit(item_id):
+    r = _require_admin()
+    if r: return r
+    item = MayorMandate.query.get_or_404(item_id)
+    form = _MayorForm()
+    if form.validate_on_submit():
+        errors, updates = _mayor_fields_from_request(item)
+        if not errors:
+            old_image = item.portrait_url
+            for field, value in updates.items(): setattr(item, field, value)
+            db.session.commit()
+            if old_image and old_image != item.portrait_url:
+                _delete_mayor_upload(old_image)
+            flash('Mandato atualizado com sucesso.', 'success')
+            return redirect(url_for('admin.mayors_list'))
+        for error in errors: flash(error, 'danger')
+    elif request.method == 'POST':
+        flash('Sessão expirada ou formulário inválido. Recarregue e tente novamente.', 'danger')
+    return render_template('admin/mayor_form.html', item=item, form=form, mode='edit', **_common_admin_context('mayors'))
+
+
+@admin_bp.post('/prefeitos/<int:item_id>/excluir')
+@login_required
+def mayors_delete(item_id):
+    r = _require_admin()
+    if r: return r
+    form = _MayorForm()
+    if not form.validate_on_submit():
+        abort(400)
+    item = MayorMandate.query.get_or_404(item_id)
+    old_image = item.portrait_url
+    db.session.delete(item)
+    db.session.commit()
+    if old_image:
+        _delete_mayor_upload(old_image)
+    flash('Mandato removido.', 'success')
+    return redirect(url_for('admin.mayors_list'))

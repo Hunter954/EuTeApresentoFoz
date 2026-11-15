@@ -39,7 +39,8 @@
   <a href="{{ url_for('site.before_after_page') }}"><i class="bi bi-layout-split"></i><span><strong>Antes e depois</strong><small>Uma cidade em transformação</small></span><i class="bi bi-arrow-up-right"></i></a>
 </div>
 
-{% if ad_home_middle %}<div class="ed-ad ed-ad--wide"><span>Publicidade</span>{{ ad_home_middle|safe }}</div>{% endif %}
+{% if ad_slot_enabled('home_top') %}{% set slot_html = ad_home_middle %}{% set ad_label = 'Home · faixa horizontal' %}{% set dimensions = '1170 × 120 px' %}{% set size = 'slim' %}
+{% include 'partials/ad_placement.html' %}{% endif %}
 
 <div class="ed-home-columns">
   <div class="ed-home-primary">
@@ -70,15 +71,30 @@
     {% endif %}
   </div>
   <aside class="ed-home-rail" aria-label="Mais conteúdo">
-    {% if ad_sidebar_1 %}<div class="ed-ad ed-ad--square"><span>Publicidade</span>{{ ad_sidebar_1|safe }}</div>{% endif %}
+    {% if ad_slot_enabled('sidebar_1') %}{% set slot_html = ad_sidebar_1 %}{% set ad_label = 'Lateral superior' %}{% set dimensions = '300 × 300 px' %}{% set format = 'square' %}{% set size = 'square' %}
+    {% include 'partials/ad_placement.html' %}{% endif %}
     <section class="ed-rail-box"><span class="ed-eyebrow">Um outro olhar</span><h2>Foz além da notícia</h2><p>Uma cidade que se transforma todos os dias e guarda histórias para gerações.</p>
       <a href="{{ url_for('site.city_photos_page') }}"><i class="bi bi-images"></i> Fotografias antigas <i class="bi bi-arrow-right"></i></a>
       <a href="{{ url_for('site.before_after_page') }}"><i class="bi bi-layout-split"></i> Comparar passado e presente <i class="bi bi-arrow-right"></i></a>
       <a href="{{ url_for('site.stories_page') }}"><i class="bi bi-book"></i> Reportagens especiais <i class="bi bi-arrow-right"></i></a>
     </section>
-    {% if ad_sidebar_2 %}<div class="ed-ad ed-ad--square"><span>Publicidade</span>{{ ad_sidebar_2|safe }}</div>{% endif %}
+    {% if ad_slot_enabled('sidebar_2') %}{% set slot_html = ad_sidebar_2 %}{% set ad_label = 'Lateral inferior' %}{% set dimensions = '300 × 300 px' %}{% set format = 'square' %}{% set size = 'square' %}
+    {% include 'partials/ad_placement.html' %}{% endif %}
   </aside>
 </div>
+
+<section class="ed-section ed-mayors-promo">
+  <div class="ed-section-heading"><div><span class="ed-eyebrow">Memória política</span><h2>Quem governou Foz?</h2></div><a href="{{ url_for('site.mayors_page') }}">Linha do tempo <i class="bi bi-arrow-right"></i></a></div>
+  <div class="ed-mayors-promo__body">
+    <div><i class="bi bi-clock-history" aria-hidden="true"></i><p>Mandatos, fotografias e histórias dos prefeitos de Foz do Iguaçu, organizados por data.</p><a class="ed-mayors-promo__action" href="{{ url_for('site.mayors_page') }}">Explorar a cronologia <i class="bi bi-arrow-up-right"></i></a></div>
+    {% if mayor_preview %}<div class="ed-mayors-promo__people">
+      {% for mayor in mayor_preview %}<a href="{{ url_for('site.mayors_page') }}#mandato-{{ mayor.id }}" class="ed-mayors-promo__person">
+        {% if mayor.portrait_url %}<img src="{{ mayor.portrait_url }}" alt="Retrato de {{ mayor.name }}" loading="lazy">{% else %}<i class="bi bi-person-circle" aria-hidden="true"></i>{% endif %}
+        <span><strong>{{ mayor.name }}</strong><small>{{ mayor.term_start.year }}{% if mayor.term_end %}–{{ mayor.term_end.year }}{% elif mayor.is_current %}–atual{% endif %}</small></span>
+      </a>{% endfor %}
+    </div>{% endif %}
+  </div>
+</section>
 
 {% if before_after_items %}
 <section class="ed-section ed-before-home">
@@ -96,6 +112,7 @@
 </section>
 {% endif %}
 
-{% if ad_home_bottom %}<div class="ed-ad ed-ad--wide ed-ad--bottom"><span>Publicidade</span>{{ ad_home_bottom|safe }}</div>{% endif %}
+{% if ad_slot_enabled('home_bottom') %}{% set slot_html = ad_home_bottom %}{% set ad_label = 'Home · banner inferior' %}{% set dimensions = '1170 × 250 px' %}{% set format = 'wide' %}{% set size = 'standard' %}{% set extra_class = 'ed-ad--bottom' %}
+{% include 'partials/ad_placement.html' %}{% endif %}
 <section class="ed-home-closer"><div><span>Eu Te Apresento Foz</span><h2>As notícias de hoje. As histórias de sempre.</h2></div><a href="{{ url_for('site.city_photos_page') }}">Explore a memória de Foz <i class="bi bi-arrow-right"></i></a></section>
 {% endblock %}

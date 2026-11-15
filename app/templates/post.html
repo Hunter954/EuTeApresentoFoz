@@ -11,16 +11,16 @@
       <div class="ed-article__byline"><div class="ed-article__author"><span class="ed-author-dot"><i class="bi bi-pen"></i></span><span><strong>{{ post.author_name or site_name_value }}</strong><small>{% if post.published_at %}{{ post.published_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %} · {{ reading_minutes }} min de leitura</small></span></div><button type="button" class="ed-article__share" data-share-page><i class="bi bi-share"></i> Compartilhar</button></div>
     </header>
     {% if post.featured_image %}<figure class="ed-article__cover"><img src="{{ post.featured_image }}" alt="Imagem da reportagem: {{ clean_text(post.title, 100) }}" decoding="async"></figure>{% endif %}
-    {% if ad_article_inline %}<div class="ed-ad ed-ad--article"><span>Publicidade</span>{{ ad_article_inline|safe }}</div>{% endif %}
+    {% if ad_slot_enabled('article_inline') %}{% set slot_html = ad_article_inline %}{% set ad_label = 'Matéria · destaque' %}{% set dimensions = '1170 × 250 px' %}{% set size = 'standard' %}{% set format = 'wide' %}{% set extra_class = 'ed-ad--article' %}{% include 'partials/ad_placement.html' %}{% endif %}
     <div class="ed-article__body">{{ post.content_html|safe }}</div>
-    {% if ad_article_end %}<div class="ed-ad ed-ad--wide"><span>Publicidade</span>{{ ad_article_end|safe }}</div>{% endif %}
+    {% if ad_slot_enabled('home_mid') %}{% set slot_html = ad_article_end %}{% set ad_label = 'Fim da matéria' %}{% set dimensions = '1170 × 250 px' %}{% set size = 'standard' %}{% set format = 'wide' %}{% include 'partials/ad_placement.html' %}{% endif %}
     <div class="ed-article__end"><span>Continue acompanhando as histórias e notícias da nossa cidade.</span><a href="{{ url_for('site.news_page') }}">Ver mais notícias <i class="bi bi-arrow-right"></i></a></div>
   </article>
 
   <aside class="ed-article-rail" aria-label="Mais notícias e anúncios">
     {% if latest_posts %}<section class="ed-article-rail__section"><h2>Últimas notícias</h2>{% for p in latest_posts %}<a class="ed-rail-story" href="{{ url_for('site.post', slug=p.slug) }}">{% if p.featured_image %}<img src="{{ p.featured_image }}" alt="" loading="lazy" decoding="async">{% endif %}<span><small>{{ format_date_br(p.published_at) }}</small><strong>{{ clean_text(p.title, 92) }}</strong></span></a>{% endfor %}</section>{% endif %}
-    {% if ad_sidebar_1 %}<div class="ed-ad ed-ad--square"><span>Publicidade</span>{{ ad_sidebar_1|safe }}</div>{% endif %}
-    {% if ad_sidebar_2 %}<div class="ed-ad ed-ad--square"><span>Publicidade</span>{{ ad_sidebar_2|safe }}</div>{% endif %}
+    {% if ad_slot_enabled('sidebar_1') %}{% set slot_html = ad_sidebar_1 %}{% set ad_label = 'Lateral 1' %}{% set dimensions = '300 × 300 px' %}{% set size = 'square' %}{% set format = 'square' %}{% set extra_class = '' %}{% include 'partials/ad_placement.html' %}{% endif %}
+    {% if ad_slot_enabled('sidebar_2') %}{% set slot_html = ad_sidebar_2 %}{% set ad_label = 'Lateral 2' %}{% set dimensions = '300 × 300 px' %}{% set size = 'square' %}{% set format = 'square' %}{% set extra_class = '' %}{% include 'partials/ad_placement.html' %}{% endif %}
   </aside>
 </div>
 {% if related_posts %}<section class="ed-section ed-related"><div class="ed-section-heading"><div><span class="ed-eyebrow">Continue lendo</span><h2>Mais de {{ related_label }}</h2></div></div><div class="ed-feature-list">{% for p in related_posts[:3] %}<a class="ed-feature" href="{{ url_for('site.post', slug=p.slug) }}">{% if p.featured_image %}<img class="ed-feature__image" src="{{ p.featured_image }}" alt="" loading="lazy">{% else %}<span class="ed-image-fallback ed-feature__image"><i class="bi bi-newspaper"></i></span>{% endif %}<div><small>{{ p.categories[0].name if p.categories else 'Notícias' }}</small><h3>{{ clean_text(p.title, 100) }}</h3><p>{{ clean_text(p.excerpt or p.content_html, 110) }}</p></div></a>{% endfor %}</div></section>{% endif %}

@@ -1,7 +1,7 @@
 {% extends 'admin/layout.html' %}
 {% block admin_title %}Publicidade{% endblock %}
 {% block page_title %}Editor visual de publicidade{% endblock %}
-{% block page_subtitle %}Clique em um espaço do site para subir banners, links e definir o intervalo da rotação.{% endblock %}
+{% block page_subtitle %}Mapa de posições comerciais, medidas originais das artes e editor de campanhas por localização.{% endblock %}
 {% block admin_content %}
 <section class="panel-card ads-guide-card">
   <div class="ads-guide-grid">
@@ -23,6 +23,16 @@
   </div>
 </section>
 
+<div class="panel-card ed-admin-spec-banner">
+  <strong><i class="bi bi-aspect-ratio"></i> Tabela de formatos para a agência</strong>
+  <p>Forneça ao anunciante a dimensão exata em pixels para cada posição. Envie imagens JPG, PNG ou WebP, preferencialmente leves. No celular, o sistema ajusta proporcionalmente à largura disponível.</p>
+  <div class="ed-admin-spec-grid">
+    {% for item in slot_cards %}
+      <a href="{{ url_for('admin.ads_manage', slot_id=item.slot.id) }}"><span>{{ item.label }}</span><strong>{{ item.dimensions }}</strong></a>
+    {% endfor %}
+  </div>
+  <small>Estas são as medidas dos arquivos enviados, e não uma promessa de tamanho físico da tela. Imagens de largura variável são adaptadas sem distorção.</small>
+</div>
 <section class="ads-visual-layout">
   <div class="panel-card ads-visual-canvas">
     <div class="ads-visual-topline">
@@ -35,7 +45,7 @@
 
     <div class="ads-site-preview">
       {% for item in slot_cards if item.slot.key == 'header_top' %}
-      <a class="ads-preview-slot ads-preview-slot--wide" href="{{ url_for('admin.ads_manage', slot_id=item.slot.id) }}">
+      <a class="ads-preview-slot ads-preview-slot--wide {% if item.slot.key in ['header_top', 'home_top'] %}ads-preview-slot--slim{% endif %}" href="{{ url_for('admin.ads_manage', slot_id=item.slot.id) }}">
         <span class="ads-preview-badge">{{ item.label }}</span>
         <div class="ads-preview-art {% if item.cover_image %}has-image{% endif %}">{% if item.cover_image %}<img src="{{ item.cover_image }}" alt="{{ item.label }}">{% else %}<strong>{{ item.label }}</strong><small>{{ item.hint }} • {{ item.dimensions }}</small>{% endif %}</div>
         <div class="ads-preview-meta"><strong>{{ item.dimensions }}</strong><span>{{ item.banner_count }} banner(s) • {{ item.interval_seconds }}s • {{ 'Ativo' if item.slot.is_active else 'Desativado' }}</span></div>
@@ -44,9 +54,9 @@
 
       <div class="ads-home-preview-grid">
         <div class="ads-home-preview-main">
-          {% for key in ['home_top', 'home_mid', 'home_bottom'] %}
+          {% for key in ['home_top', 'home_bottom'] %}
             {% for item in slot_cards if item.slot.key == key %}
-            <a class="ads-preview-slot ads-preview-slot--wide" href="{{ url_for('admin.ads_manage', slot_id=item.slot.id) }}">
+            <a class="ads-preview-slot ads-preview-slot--wide {% if item.slot.key in ['header_top', 'home_top'] %}ads-preview-slot--slim{% endif %}" href="{{ url_for('admin.ads_manage', slot_id=item.slot.id) }}">
               <span class="ads-preview-badge">{{ item.label }}</span>
               <div class="ads-preview-art {% if item.cover_image %}has-image{% endif %}">{% if item.cover_image %}<img src="{{ item.cover_image }}" alt="{{ item.label }}">{% else %}<strong>{{ item.label }}</strong><small>{{ item.hint }} • {{ item.dimensions }}</small>{% endif %}</div>
               <div class="ads-preview-meta"><strong>{{ item.dimensions }}</strong><span>{{ item.banner_count }} banner(s) • {{ item.interval_seconds }}s • {{ 'Ativo' if item.slot.is_active else 'Desativado' }}</span></div>
